@@ -466,6 +466,14 @@ export default {
         if (result.error) return json({ error: result.error }, result.status, origin)
         return json(result, 200, origin)
       }
+      if (request.method === 'GET' && path === '/api/media') {
+        const result = await handleGetMedia(env.DB, {
+          categoryId: url.searchParams.get('categoryId'),
+          nominee: url.searchParams.get('nominee'),
+        })
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json(result, 200, origin)
+      }
       if (request.method === 'POST' && path === '/api/vote') {
         const payload = await request.json().catch(() => null)
         const result = await handleVote(env.DB, payload)
