@@ -12,7 +12,7 @@ function emptyResults() {
     for (const nominee of category.nominees) nominees[nominee] = 0
     byCategory[category.id] = { total: 0, nominees }
   }
-  return { totalVotes: 0, totalVoters: 0, voters: [], byCategory }
+  return { totalVotes: 0, totalVoters: 0, voters: [], revealed: false, revealAt: null, byCategory }
 }
 
 function normalizeResults(payload) {
@@ -33,7 +33,19 @@ function normalizeResults(payload) {
   base.voters = Array.isArray(payload.voters)
     ? payload.voters.filter((name) => typeof name === 'string' && name.trim())
     : []
+  base.revealed = Boolean(payload.revealed)
+  base.revealAt = typeof payload.revealAt === 'string' ? payload.revealAt : null
   return base
+}
+
+function formatRevealDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat('es-AR', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(date)
 }
 
 function App() {
@@ -235,6 +247,19 @@ function App() {
           </p>
         </div>
 
+        <div className={`reveal-banner ${results.revealed ? 'revealed' : ''}`}>
+          <p className="reveal-title">
+            {results.revealed ? 'Resultados revelados' : 'Resultados ocultos'}
+          </p>
+          <p className="reveal-text">
+            {results.revealed
+              ? 'Ya se saben los ganadores. Que empiece el drama.'
+              : results.revealAt
+                ? `Los porcentajes se revelan el ${formatRevealDate(results.revealAt)}.`
+                : 'Los porcentajes se revelan el dia de la gala.'}
+          </p>
+        </div>
+
         {loading ? <p className="loading">Abriendo el sobre...</p> : null}
 
         <div className="categories">
@@ -258,7 +283,7 @@ function App() {
                     </div>
                   </div>
                   <div className="category-meta">
-                    <span className="pill">{total} votos</span>
+                    {results.revealed ? <span className="pill">{total} votos</span> : null}
                     {myVote ? <span className="pill pill-done">Tu voto: {myVote}</span> : null}
                   </div>
                 </div>
@@ -279,13 +304,21 @@ function App() {
                       >
                         <div className="nominee-row">
                           <span className="nominee-name">{nominee}</span>
-                          <span className="nominee-score">
-                            {percent}% <span className="nominee-count">({votes})</span>
-                          </span>
+                          {results.revealed ? (
+                            <span className="nominee-score">
+                              {percent}% <span className="nominee-count">({votes})</span>
+                            </span>
+                          ) : (
+                            <span className="nominee-score nominee-secret">
+                              {selected ? 'Tu voto' : 'Secreto'}
+                            </span>
+                          )}
                         </div>
-                        <div className="bar" aria-hidden="true">
-                          <div className="bar-fill" style={{ width: `${percent}%` }} />
-                        </div>
+                        {results.revealed ? (
+                          <div className="bar" aria-hidden="true">
+                            <div className="bar-fill" style={{ width: `${percent}%` }} />
+                          </div>
+                        ) : null}
                       </button>
                     )
                   })}
@@ -300,8 +333,8 @@ function App() {
       <footer className="shell footer">
         <p className="footer-brand">PINKY AWARDS</p>
         <p className="footer-note">
-          Hecho para cerrar discusiones que nadie pidio cerrar. Resultados en tiempo real,
-          drama en tiempo real.
+          Hecho para cerrar discusiones que nadie pidio cerrar. Votos secretos, drama en
+          diferido.
         </p>
       </footer>
     </div>

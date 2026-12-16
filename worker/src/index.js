@@ -40,17 +40,28 @@ async function getOrCreateVoterId(db, name) {
   return row ? row.id : null
 }
 
-async function handleResults(db) {
-  const [totals, voters, rows, voterRows] = await Promise.all([
+function isRevealed(env) {
+  const raw = String((env && env.REVEAL_AT) || '').trim()
+  if (!raw) return { revealed: false, revealAt: null }
+  const ms = Date.parse(raw)
+  if (Number.isNaN(ms)) return { revealed: false, revealAt: raw }
+  return { revealed: Date.now() >= ms, revealAt: new Date(ms).toISOString() }
+}
+
+async function handleResults(db, env) {
+  const reveal = isRevealed(env)
+  const [totals, voters, voterRows, rows] = await Promise.all([
     db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
     db.prepare('SELECT COUNT(DISTINCT voter_id) AS count FROM votes').first(),
-    db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all(),
     db.prepare(
       `SELECT DISTINCT v.name AS name
        FROM voters v
        INNER JOIN votes vo ON vo.voter_id = v.id
        ORDER BY v.created_at ASC`,
     ).all(),
+    reveal.revealed
+      ? db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all()
+      : Promise.resolve({ results: [] }),
   ])
 
   const byCategory = {}
@@ -60,19 +71,23 @@ async function handleResults(db) {
     byCategory[categoryId] = { total: 0, nominees: nomineeMap }
   }
 
-  for (const row of rows.results || []) {
-    const bucket = byCategory[row.category_id]
-    if (!bucket) continue
-    if (typeof bucket.nominees[row.nominee] !== 'number') continue
-    const count = Number(row.count || 0)
-    bucket.nominees[row.nominee] = count
-    bucket.total += count
+  if (reveal.revealed) {
+    for (const row of rows.results || []) {
+      const bucket = byCategory[row.category_id]
+      if (!bucket) continue
+      if (typeof bucket.nominees[row.nominee] !== 'number') continue
+      const count = Number(row.count || 0)
+      bucket.nominees[row.nominee] = count
+      bucket.total += count
+    }
   }
 
   return {
     totalVotes: Number((totals && totals.count) || 0),
     totalVoters: Number((voters && voters.count) || 0),
     voters: (voterRows.results || []).map((row) => row.name),
+    revealed: reveal.revealed,
+    revealAt: reveal.revealAt,
     byCategory,
   }
 }
