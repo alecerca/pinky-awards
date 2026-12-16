@@ -58,6 +58,10 @@ export function adminAddCategory(password, payload) {
   return request('/api/admin/category/add', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
 }
 
+export function adminUpdateCategory(password, payload) {
+  return request('/api/admin/category/update', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
+
 export function adminAddNominee(password, payload) {
   return request('/api/admin/nominee/add', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
 }

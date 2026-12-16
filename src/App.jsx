@@ -8,6 +8,7 @@ import {
   adminGetProtagonists,
   adminLogin,
   adminSetSetting,
+  adminUpdateCategory,
   adminUpdateNominee,
   adminUploadMedia,
   castVote,
@@ -126,6 +127,7 @@ function App() {
   const [newCategory, setNewCategory] = useState({ name: '', emoji: '🏆', description: '', nominees: '' })
   const [newNominee, setNewNominee] = useState({})
   const [editNominee, setEditNominee] = useState({})
+  const [editDescription, setEditDescription] = useState({})
   const [voterVotesOpen, setVoterVotesOpen] = useState(false)
   const [voterVotes, setVoterVotes] = useState(null)
   const [voterVotesLoading, setVoterVotesLoading] = useState(false)
@@ -326,6 +328,20 @@ function App() {
   function handleDeleteVoter(name) {
     if (!window.confirm(`Eliminar a "${name}" y todos sus votos?`)) return
     runAdmin(() => adminDeleteVoter(adminPassword, name))
+  }
+
+  function handleSaveDescription(category) {
+    const current = editDescription[category.id]
+    if (current === undefined) return
+    runAdmin(async () => {
+      await adminUpdateCategory(adminPassword, { categoryId: category.id, description: current.trim() })
+      await refresh()
+      setEditDescription((prev) => {
+        const next = { ...prev }
+        delete next[category.id]
+        return next
+      })
+    }, 'Descripcion actualizada.')
   }
 
   function handleAddCategory(event) {
@@ -568,6 +584,33 @@ function App() {
               </div>
             </div>
           </div>
+
+          <details className="admin-card admin-descriptions">
+            <summary className="admin-card-title">Editar descripciones</summary>
+            <div className="admin-desc-list">
+              {results.categories.filter((cat) => cat.id !== '__gran-razon').map((category) => (
+                <div className="admin-desc-row" key={category.id}>
+                  <span className="admin-desc-name">{category.name}</span>
+                  <input
+                    className="field"
+                    type="text"
+                    maxLength={200}
+                    value={editDescription[category.id] === undefined ? category.description : editDescription[category.id]}
+                    aria-label={`Descripcion de ${category.name}`}
+                    onChange={(e) => setEditDescription((prev) => ({ ...prev, [category.id]: e.target.value }))}
+                  />
+                  <button
+                    type="button"
+                    className="btn-primary admin-desc-save"
+                    disabled={adminBusy || editDescription[category.id] === undefined}
+                    onClick={() => handleSaveDescription(category)}
+                  >
+                    Guardar
+                  </button>
+                </div>
+              ))}
+            </div>
+          </details>
 
           <form className="admin-card admin-add-category" onSubmit={handleAddCategory}>
             <h3 className="admin-card-title">Agregar categoria</h3>

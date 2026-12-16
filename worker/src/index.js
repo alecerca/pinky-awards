@@ -445,6 +445,17 @@ async function handleAdminUpdateNominee(db, payload) {
   return { ok: true }
 }
 
+async function handleAdminUpdateCategory(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const categoryId = String((payload && payload.categoryId) || '')
+  const description = cleanText(payload && payload.description, 200)
+  const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
+  if (!cat) return { error: 'Invalid category.', status: 400 }
+  await db.prepare('UPDATE categories SET description = ? WHERE id = ?').bind(description, categoryId).run()
+  return { ok: true }
+}
+
 async function handleAdminProtagonists(db, payload) {
   const auth = requireAdmin(payload)
   if (auth) return auth
@@ -566,6 +577,12 @@ export default {
       }
 
       // Admin
+      if (request.method === 'POST' && path === '/api/admin/category/update') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminUpdateCategory(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
       if (request.method === 'POST' && path === '/api/admin/protagonists') {
         const payload = await request.json().catch(() => null)
         const result = await handleAdminProtagonists(env.DB, payload)

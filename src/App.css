@@ -1210,3 +1210,46 @@
 .gala-card-special .winner-name {
   font-size: clamp(36px, 5vw, 68px);
 }
+
+.admin-descriptions summary {
+  cursor: pointer;
+}
+
+.admin-desc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.admin-desc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-desc-name {
+  flex: 0 0 190px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-desc-row .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-desc-save {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+}
+
+@media (max-width: 640px) {
+  .admin-desc-row {
+    flex-wrap: wrap;
+  }
+
+  .admin-desc-name {
+    flex-basis: 100%;
+  }
+}
