@@ -42,6 +42,10 @@ export function adminLogin(password) {
   return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
 }
 
+export function adminGetProtagonists(password) {
+  return request('/api/admin/protagonists', { method: 'POST', body: JSON.stringify({ password }) })
+}
+
 export function adminSetSetting(password, key, value) {
   return request('/api/admin/settings', { method: 'POST', body: JSON.stringify({ password, key, value }) })
 }

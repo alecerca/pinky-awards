@@ -5,6 +5,7 @@ import {
   adminAddNominee,
   adminDeleteMedia,
   adminDeleteVoter,
+  adminGetProtagonists,
   adminLogin,
   adminSetSetting,
   adminUpdateNominee,
@@ -120,6 +121,7 @@ function App() {
   const [adminBusy, setAdminBusy] = useState(false)
   const [openContext, setOpenContext] = useState({})
   const [media, setMedia] = useState({})
+  const [protagonists, setProtagonists] = useState({})
 
   const [newCategory, setNewCategory] = useState({ name: '', emoji: '🏆', description: '', nominees: '' })
   const [newNominee, setNewNominee] = useState({})
@@ -187,6 +189,12 @@ function App() {
       }
       try {
         await adminLogin(clean)
+        const data = await adminGetProtagonists(clean)
+        const map = {}
+        for (const item of Array.isArray(data.items) ? data.items : []) {
+          map[`${item.categoryId}::${item.name}`] = item.protagonist || ''
+        }
+        setProtagonists(map)
         setIsAdmin(true)
         setAdminPassword(clean)
         setNameInput('')
@@ -341,18 +349,25 @@ function App() {
   }
 
   function handleAddNominee(categoryId) {
-    const entry = newNominee[categoryId] || { name: '', context: '' }
+    const entry = newNominee[categoryId] || { name: '', context: '', protagonist: '' }
     const name = (entry.name || '').trim()
     if (!name) return
     runAdmin(async () => {
-      await adminAddNominee(adminPassword, { categoryId, name, context: (entry.context || '').trim() })
-      setNewNominee((prev) => ({ ...prev, [categoryId]: { name: '', context: '' } }))
+      const protagonist = (entry.protagonist || '').trim()
+      await adminAddNominee(adminPassword, { categoryId, name, context: (entry.context || '').trim(), protagonist })
+      setProtagonists((prev) => ({ ...prev, [`${categoryId}::${name}`]: protagonist }))
+      setNewNominee((prev) => ({ ...prev, [categoryId]: { name: '', context: '', protagonist: '' } }))
     })
   }
 
   function startEditNominee(categoryId, nominee) {
     const key = `${categoryId}::${nominee.name}`
-    setEditNominee((prev) => ({ ...prev, [key]: { name: nominee.name, context: nominee.context || '' } }))
+    setEditNominee((prev) => ({ ...prev, [key]: {
+      name: nominee.name,
+      context: nominee.context || '',
+      protagonist: protagonists[key] || '',
+      file: null,
+    } }))
   }
 
   function cancelEditNominee(categoryId, nomineeName) {
@@ -371,11 +386,19 @@ function App() {
     const name = (draft.name || '').trim()
     if (!name) return
     runAdmin(async () => {
+      const protagonist = (draft.protagonist || '').trim()
       await adminUpdateNominee(adminPassword, {
         categoryId,
         oldName: nominee.name,
         name,
         context: (draft.context || '').trim(),
+        protagonist,
+      })
+      setProtagonists((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        next[`${categoryId}::${name}`] = protagonist
+        return next
       })
       if (draft.file) {
         const data = await readFileAsDataUrl(draft.file)
@@ -656,8 +679,10 @@ function App() {
             ) : null}
 
             <div className="gala-grid">
-              {galaCategories.map((category, index) => (
-                <section className="gala-card" key={category.id}>
+              {galaCategories.map((category, index) => {
+                const isSpecial = category.id === '__gran-razon'
+                return (
+                <section className={`gala-card ${isSpecial ? 'gala-card-special' : ''}`} key={category.id}>
                   <div className="gala-card-top">
                     <span className="category-index">{String(index + 1).padStart(2, '0')}</span>
                     <span className="category-emoji" aria-hidden="true">{category.emoji}</span>
@@ -665,7 +690,7 @@ function App() {
                       <h3 className="category-name">{category.name}</h3>
                       <p className="category-desc">{category.description}</p>
                     </div>
-                    <span className="pill">{category.total} votos</span>
+                    <span className="pill">{isSpecial ? `${category.total} categorias` : `${category.total} votos`}</span>
                   </div>
 
                   <div className="winner-card">
@@ -677,7 +702,9 @@ function App() {
                       {category.winners.map((winner) => winner.name).join(' / ')}
                     </p>
                     <p className="winner-stats">
-                      {category.winners[0] ? category.winners[0].percent : 0}% · {category.winners[0] ? category.winners[0].votes : 0} votos
+                      {isSpecial
+                        ? `${category.winners[0] ? category.winners[0].votes : 0} categorias ganadas`
+                        : `${category.winners[0] ? category.winners[0].percent : 0}% · ${category.winners[0] ? category.winners[0].votes : 0} votos`}
                     </p>
                   </div>
 
@@ -689,7 +716,7 @@ function App() {
                           <div className="rank-row-top">
                             <span className="rank-name">{nominee.name}</span>
                             <span className="rank-score">
-                              {nominee.percent}% <span className="nominee-count">({nominee.votes})</span>
+                              {isSpecial ? `${nominee.votes} categorias` : <>{nominee.percent}% <span className="nominee-count">({nominee.votes})</span></>}
                             </span>
                           </div>
                           <div className="bar" aria-hidden="true">
@@ -700,7 +727,8 @@ function App() {
                     ))}
                   </ol>
                 </section>
-              ))}
+                )
+              })}
             </div>
           </section>
         ) : (
@@ -864,6 +892,22 @@ function App() {
                               />
                             </label>
                             <label className="admin-field">
+                              <span>Protagonista (solo admin, no se muestra)</span>
+                              <input
+                                className="field"
+                                type="text"
+                                value={draft.protagonist || ''}
+                                maxLength={80}
+                                placeholder="Nombre de la persona protagonista"
+                                onChange={(e) =>
+                                  setEditNominee((prev) => ({
+                                    ...prev,
+                                    [contextKey]: { ...prev[contextKey], protagonist: e.target.value },
+                                  }))
+                                }
+                              />
+                            </label>
+                            <label className="admin-field">
                               <span>Contexto</span>
                               <textarea
                                 className="field admin-textarea"
@@ -923,6 +967,19 @@ function App() {
                           setNewNominee((prev) => ({
                             ...prev,
                             [category.id]: { ...(prev[category.id] || { name: '', context: '' }), name: e.target.value },
+                          }))
+                        }
+                      />
+                      <input
+                        className="field"
+                        type="text"
+                        placeholder="Protagonista (solo admin)"
+                        maxLength={80}
+                        value={(newNominee[category.id] && newNominee[category.id].protagonist) || ''}
+                        onChange={(e) =>
+                          setNewNominee((prev) => ({
+                            ...prev,
+                            [category.id]: { ...(prev[category.id] || { name: '', context: '' }), protagonist: e.target.value },
                           }))
                         }
                       />

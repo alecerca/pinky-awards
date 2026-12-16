@@ -1197,3 +1197,16 @@
   color: #ffc2c9;
   border-color: rgba(255, 122, 138, 0.35);
 }
+
+.gala-card-special {
+  grid-column: 1 / -1;
+  border-color: rgba(246, 197, 107, 0.6);
+  background:
+    radial-gradient(700px 260px at 20% -30%, rgba(246,197,107,0.35), transparent 65%),
+    linear-gradient(135deg, rgba(255,79,163,0.2), rgba(246,197,107,0.14));
+  box-shadow: 0 0 70px rgba(246,197,107,0.22), 0 16px 50px rgba(0,0,0,0.35);
+}
+
+.gala-card-special .winner-name {
+  font-size: clamp(36px, 5vw, 68px);
+}

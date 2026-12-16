@@ -34,9 +34,28 @@ CREATE TABLE IF NOT EXISTS nominees (
   category_id TEXT NOT NULL,
   name TEXT NOT NULL,
   context TEXT NOT NULL DEFAULT '',
+  protagonist TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   UNIQUE(category_id, name),
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS idx_nominees_category ON nominees(category_id);
+
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS nominee_media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category_id TEXT NOT NULL,
+  nominee TEXT NOT NULL,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_nominee ON nominee_media(category_id, nominee);
