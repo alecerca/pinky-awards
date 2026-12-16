@@ -176,6 +176,14 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [configured])
 
+  useEffect(() => {
+    if (loading) return
+    const hash = window.location.hash.slice(1)
+    if (!hash) return
+    const el = document.getElementById(hash)
+    if (el) el.scrollIntoView({ block: 'start' })
+  }, [loading, results.revealed, results.categories.length])
+
   async function handleSaveName(event) {
     event.preventDefault()
     const clean = nameInput.trim()
@@ -724,10 +732,17 @@ function App() {
             <div className="gala-grid">
               {galaCategories.map((category, index) => {
                 const isSpecial = category.id === '__gran-razon'
+                const specialOffset = galaCategories[0]?.id === '__gran-razon' ? 1 : 0
+                const n = isSpecial ? 0 : index + 1 - specialOffset
+                const anchor = isSpecial ? 'gran-razon' : String(n)
                 return (
-                <section className={`gala-card ${isSpecial ? 'gala-card-special' : ''}`} key={category.id}>
+                <section className={`gala-card ${isSpecial ? 'gala-card-special' : ''}`} key={category.id} id={anchor}>
                   <div className="gala-card-top">
-                    <span className="category-index">{String(index + 1).padStart(2, '0')}</span>
+                    {isSpecial ? (
+                      <span className="category-index">★</span>
+                    ) : (
+                      <a className="category-index" href={`#${anchor}`} aria-label={`Ir a categoria ${n}`}>#{String(n).padStart(2, '0')}</a>
+                    )}
                     <span className="category-emoji" aria-hidden="true">{category.emoji}</span>
                     <div>
                       <h3 className="category-name">{category.name}</h3>
@@ -797,6 +812,10 @@ function App() {
 
         <div className="categories">
           {categories.map((category, index) => {
+            const isSpecial = category.id === '__gran-razon'
+            const specialOffset = categories[0]?.id === '__gran-razon' ? 1 : 0
+            const n = isSpecial ? 0 : index + 1 - specialOffset
+            const anchor = isSpecial ? 'gran-razon' : String(n)
             const categoryResult = results.byCategory[category.id] || { total: 0, nominees: {} }
             const total = categoryResult.total || 0
             const myVote = myVotes[category.id]
@@ -804,10 +823,14 @@ function App() {
             const isClosed = Boolean(results.closed)
 
             return (
-              <section className="category-card" key={category.id}>
+              <section className="category-card" key={category.id} id={anchor}>
                 <div className="category-top">
                   <div className="category-title-wrap">
-                    <span className="category-index">{String(index + 1).padStart(2, '0')}</span>
+                    {isSpecial ? (
+                      <span className="category-index">★</span>
+                    ) : (
+                      <a className="category-index" href={`#${anchor}`} aria-label={`Ir a categoria ${n}`}>#{String(n).padStart(2, '0')}</a>
+                    )}
                     <span className="category-emoji" aria-hidden="true">{category.emoji}</span>
                     <div>
                       <h3 className="category-name">{category.name}</h3>
