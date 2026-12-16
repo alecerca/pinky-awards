@@ -1,22 +1,24 @@
-const CATEGORIES = {
-  'mejor-sticker': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mejor-audio': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mejor-meme': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mejor-juego': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mayor-enojo': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'respuesta-mas-random-de-revolico': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'revolico': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'la-mayor-pepinada': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'el-pepi-del-ano': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mejor-foto-con-ia': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'la-mayor-sorpresa': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'la-mayor-estafada': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'cagadas-en-el-trabajo': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mayor-desgraciado': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mayor-migajero': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mayor-manco': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-  'mayor-hackeado': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-}
+const ADMIN_PASSWORD = 'ladrillo01'
+
+const DEFAULT_CATEGORIES = [
+  { id: 'mejor-sticker', emoji: '🧩', name: 'Mejor Sticker', description: 'El sticker que merece estar en el museo del grupo.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mejor-audio', emoji: '🎙️', name: 'Mejor Audio', description: 'Ese audio que se volvio patrimonio historico.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mejor-meme', emoji: '😂', name: 'Mejor Meme', description: 'El meme que rompio el chat y la dignidad ajena.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mejor-juego', emoji: '🎮', name: 'Mejor Juego', description: 'El juego que nos tuvo pegados y discutiendo.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mayor-enojo', emoji: '🤬', name: 'Mayor Enojo', description: 'El momento donde la paciencia pidio vacaciones.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'respuesta-mas-random-de-revolico', emoji: '🎲', name: 'Respuesta mas random de Revolico', description: 'Una respuesta que nadie vio venir, ni el mismo Revolico.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'revolico', emoji: '🌀', name: 'Revolico', description: 'El premio al caos con nombre y apellido.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'la-mayor-pepinada', emoji: '🤦', name: 'La mayor pepinada', description: 'Esa jugada maestra... pero al reves.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'el-pepi-del-ano', emoji: '🏆', name: 'El pepi del ano', description: 'El titulo mas codiciado (y menos deseado).', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mejor-foto-con-ia', emoji: '🤖', name: 'Mejor foto con IA', description: 'Cuando la inteligencia artificial supero a la natural.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'la-mayor-sorpresa', emoji: '😱', name: 'La mayor sorpresa', description: 'El plot twist que nadie tenia en el bingo.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'la-mayor-estafada', emoji: '💸', name: 'La mayor estafada', description: 'El momento donde la billetera lloro en silencio.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'cagadas-en-el-trabajo', emoji: '💼', name: 'Cagadas en el trabajo', description: 'Errores profesionales con calidad de anecdota.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mayor-desgraciado', emoji: '🌧️', name: 'Mayor desgraciado', description: 'La mala suerte lo eligio como personaje principal.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mayor-migajero', emoji: '🫠', name: 'Mayor migajero', description: 'Maestria en el arte milenario de repartir migajas.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mayor-manco', emoji: '👐', name: 'Mayor manco', description: 'El talento tambien es saber perder con estilo.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'mayor-hackeado', emoji: '🕵️', name: 'Mayor hackeado', description: 'La ciberseguridad le mando un "nos vemos".', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+]
 
 function json(data, status = 200, origin = '*') {
   return new Response(JSON.stringify(data), {
@@ -45,6 +47,95 @@ function cleanName(value) {
   return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 40)
 }
 
+function cleanText(value, max = 200) {
+  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, max)
+}
+
+function slugify(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+}
+
+async function ensureSchema(db) {
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS voters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS votes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      voter_id INTEGER NOT NULL,
+      category_id TEXT NOT NULL,
+      nominee TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(voter_id, category_id),
+      FOREIGN KEY (voter_id) REFERENCES voters(id) ON DELETE CASCADE
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS categories (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      emoji TEXT NOT NULL DEFAULT '🏆',
+      sort_order INTEGER NOT NULL DEFAULT 0
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS nominees (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      context TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(category_id, name),
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+    )`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_category ON votes(category_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_nominee ON votes(category_id, nominee)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_nominees_category ON nominees(category_id)`),
+  ])
+
+  const count = await db.prepare('SELECT COUNT(*) AS count FROM categories').first()
+  if (Number(count && count.count) === 0) {
+    const statements = []
+    DEFAULT_CATEGORIES.forEach((cat, i) => {
+      statements.push(
+        db.prepare('INSERT OR IGNORE INTO categories (id, name, description, emoji, sort_order) VALUES (?, ?, ?, ?, ?)')
+          .bind(cat.id, cat.name, cat.description, cat.emoji, i),
+      )
+      cat.nominees.forEach((name, j) => {
+        statements.push(
+          db.prepare('INSERT OR IGNORE INTO nominees (category_id, name, context, sort_order) VALUES (?, ?, ?, ?)')
+            .bind(cat.id, name, '', j),
+        )
+      })
+    })
+    for (let i = 0; i < statements.length; i += 20) {
+      await db.batch(statements.slice(i, i + 20))
+    }
+  }
+}
+
+async function getCategories(db) {
+  const [cats, noms] = await Promise.all([
+    db.prepare('SELECT id, name, description, emoji, sort_order FROM categories ORDER BY sort_order ASC, rowid ASC').all(),
+    db.prepare('SELECT category_id, name, context, sort_order FROM nominees ORDER BY sort_order ASC, rowid ASC').all(),
+  ])
+  const byId = new Map()
+  for (const cat of cats.results || []) {
+    byId.set(cat.id, { id: cat.id, name: cat.name, description: cat.description || '', emoji: cat.emoji || '🏆', nominees: [] })
+  }
+  for (const nom of noms.results || []) {
+    const cat = byId.get(nom.category_id)
+    if (cat) cat.nominees.push({ name: nom.name, context: nom.context || '' })
+  }
+  return Array.from(byId.values())
+}
+
 async function getOrCreateVoterId(db, name) {
   await db.prepare('INSERT OR IGNORE INTO voters (name) VALUES (?)').bind(name).run()
   const row = await db.prepare('SELECT id FROM voters WHERE name = ? COLLATE NOCASE').bind(name).first()
@@ -61,7 +152,8 @@ function isRevealed(env) {
 
 async function handleResults(db, env) {
   const reveal = isRevealed(env)
-  const [totals, voters, voterRows, rows] = await Promise.all([
+  const [categories, totals, voters, voterRows, rows] = await Promise.all([
+    getCategories(db),
     db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
     db.prepare('SELECT COUNT(DISTINCT voter_id) AS count FROM votes').first(),
     db.prepare(
@@ -76,10 +168,10 @@ async function handleResults(db, env) {
   ])
 
   const byCategory = {}
-  for (const [categoryId, nominees] of Object.entries(CATEGORIES)) {
+  for (const cat of categories) {
     const nomineeMap = {}
-    for (const nominee of nominees) nomineeMap[nominee] = 0
-    byCategory[categoryId] = { total: 0, nominees: nomineeMap }
+    for (const nom of cat.nominees) nomineeMap[nom.name] = 0
+    byCategory[cat.id] = { total: 0, nominees: nomineeMap }
   }
 
   if (reveal.revealed) {
@@ -94,6 +186,7 @@ async function handleResults(db, env) {
   }
 
   return {
+    categories,
     totalVotes: Number((totals && totals.count) || 0),
     totalVoters: Number((voters && voters.count) || 0),
     voters: (voterRows.results || []).map((row) => row.name),
@@ -108,10 +201,7 @@ async function handleMyVotes(db, name) {
   if (!clean) return { voter: '', votes: {} }
   const voterRow = await db.prepare('SELECT id FROM voters WHERE name = ? COLLATE NOCASE').bind(clean).first()
   if (!voterRow) return { voter: clean, votes: {} }
-  const rows = await db
-    .prepare('SELECT category_id, nominee FROM votes WHERE voter_id = ?')
-    .bind(voterRow.id)
-    .all()
+  const rows = await db.prepare('SELECT category_id, nominee FROM votes WHERE voter_id = ?').bind(voterRow.id).all()
   const votes = {}
   for (const row of rows.results || []) votes[row.category_id] = row.nominee
   return { voter: clean, votes }
@@ -123,12 +213,12 @@ async function handleVote(db, payload) {
   const nominee = String((payload && payload.nominee) || '')
 
   if (!name) return { error: 'Name is required.', status: 400 }
-  if (!Object.prototype.hasOwnProperty.call(CATEGORIES, categoryId)) {
-    return { error: 'Invalid category.', status: 400 }
-  }
-  if (!CATEGORIES[categoryId].includes(nominee)) {
-    return { error: 'Invalid nominee.', status: 400 }
-  }
+  if (name.toLowerCase() === ADMIN_PASSWORD.toLowerCase()) return { error: 'Invalid name.', status: 400 }
+
+  const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
+  if (!cat) return { error: 'Invalid category.', status: 400 }
+  const nom = await db.prepare('SELECT id FROM nominees WHERE category_id = ? AND name = ?').bind(categoryId, nominee).first()
+  if (!nom) return { error: 'Invalid nominee.', status: 400 }
 
   const voterId = await getOrCreateVoterId(db, name)
   if (!voterId) return { error: 'Could not create voter.', status: 500 }
@@ -143,6 +233,91 @@ async function handleVote(db, payload) {
     .bind(voterId, categoryId, nominee)
     .run()
 
+  return { ok: true }
+}
+
+function requireAdmin(payload) {
+  const password = String((payload && payload.password) || '')
+  if (password !== ADMIN_PASSWORD) return { error: 'Unauthorized.', status: 401 }
+  return null
+}
+
+async function handleAdminDeleteVoter(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const name = cleanName(payload && payload.name)
+  if (!name) return { error: 'Name is required.', status: 400 }
+  const row = await db.prepare('SELECT id FROM voters WHERE name = ? COLLATE NOCASE').bind(name).first()
+  if (!row) return { ok: true }
+  await db.batch([
+    db.prepare('DELETE FROM votes WHERE voter_id = ?').bind(row.id),
+    db.prepare('DELETE FROM voters WHERE id = ?').bind(row.id),
+  ])
+  return { ok: true }
+}
+
+async function handleAdminAddCategory(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const name = cleanText(payload && payload.name, 80)
+  if (!name) return { error: 'Category name is required.', status: 400 }
+  const description = cleanText(payload && payload.description, 200)
+  const emoji = cleanText(payload && payload.emoji, 8) || '🏆'
+  let id = slugify((payload && payload.id) || name)
+  if (!id) id = `cat-${Date.now()}`
+  const exists = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(id).first()
+  if (exists) id = `${id}-${Date.now().toString(36).slice(-4)}`
+  const row = await db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM categories').first()
+  const sort = Number((row && row.next) || 0)
+  await db.prepare('INSERT INTO categories (id, name, description, emoji, sort_order) VALUES (?, ?, ?, ?, ?)').bind(id, name, description, emoji, sort).run()
+  const nominees = Array.isArray(payload && payload.nominees) ? payload.nominees : []
+  const statements = []
+  nominees.forEach((entry, i) => {
+    const nName = cleanText(typeof entry === 'string' ? entry : entry && entry.name, 80)
+    const nContext = cleanText(typeof entry === 'string' ? '' : entry && entry.context, 500)
+    if (!nName) return
+    statements.push(db.prepare('INSERT OR IGNORE INTO nominees (category_id, name, context, sort_order) VALUES (?, ?, ?, ?)').bind(id, nName, nContext, i))
+  })
+  for (let i = 0; i < statements.length; i += 20) await db.batch(statements.slice(i, i + 20))
+  return { ok: true, id }
+}
+
+async function handleAdminAddNominee(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const categoryId = String((payload && payload.categoryId) || '')
+  const name = cleanText(payload && payload.name, 80)
+  const context = cleanText(payload && payload.context, 500)
+  if (!name) return { error: 'Nominee name is required.', status: 400 }
+  const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
+  if (!cat) return { error: 'Invalid category.', status: 400 }
+  const row = await db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS next FROM nominees WHERE category_id = ?').bind(categoryId).first()
+  const sort = Number((row && row.next) || 0)
+  await db.prepare('INSERT OR IGNORE INTO nominees (category_id, name, context, sort_order) VALUES (?, ?, ?, ?)').bind(categoryId, name, context, sort).run()
+  return { ok: true }
+}
+
+async function handleAdminUpdateNominee(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const categoryId = String((payload && payload.categoryId) || '')
+  const oldName = cleanText(payload && payload.oldName, 80)
+  const name = cleanText(payload && payload.name, 80)
+  const context = cleanText(payload && payload.context, 500)
+  if (!oldName || !name) return { error: 'Nominee name is required.', status: 400 }
+  const existing = await db.prepare('SELECT id FROM nominees WHERE category_id = ? AND name = ?').bind(categoryId, oldName).first()
+  if (!existing) return { error: 'Nominee not found.', status: 404 }
+
+  if (name !== oldName) {
+    const conflict = await db.prepare('SELECT id FROM nominees WHERE category_id = ? AND name = ?').bind(categoryId, name).first()
+    if (conflict) return { error: 'Nominee already exists.', status: 409 }
+    await db.batch([
+      db.prepare('UPDATE nominees SET name = ?, context = ? WHERE category_id = ? AND name = ?').bind(name, context, categoryId, oldName),
+      db.prepare('UPDATE votes SET nominee = ? WHERE category_id = ? AND nominee = ?').bind(name, categoryId, oldName),
+    ])
+  } else {
+    await db.prepare('UPDATE nominees SET context = ? WHERE category_id = ? AND name = ?').bind(context, categoryId, oldName).run()
+  }
   return { ok: true }
 }
 
@@ -165,11 +340,13 @@ export default {
     const path = url.pathname
 
     try {
+      await ensureSchema(env.DB)
+
       if (request.method === 'GET' && path === '/api/health') {
         return json({ ok: true }, 200, origin)
       }
       if (request.method === 'GET' && path === '/api/results') {
-        const data = await handleResults(env.DB)
+        const data = await handleResults(env.DB, env)
         return json(data, 200, origin)
       }
       if (request.method === 'GET' && path === '/api/votes') {
@@ -182,6 +359,39 @@ export default {
         if (result.error) return json({ error: result.error }, result.status, origin)
         return json({ ok: true }, 200, origin)
       }
+
+      // Admin
+      if (request.method === 'POST' && path === '/api/admin/login') {
+        const payload = await request.json().catch(() => null)
+        const auth = requireAdmin(payload)
+        if (auth) return json({ error: auth.error }, auth.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/voter/delete') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminDeleteVoter(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/category/add') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminAddCategory(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json(result, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/nominee/add') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminAddNominee(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/nominee/update') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminUpdateNominee(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+
       return json({ error: 'Not found' }, 404, origin)
     } catch (err) {
       return json({ error: 'Server error', detail: String(err && err.message || err) }, 500, origin)

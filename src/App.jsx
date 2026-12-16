@@ -1,33 +1,48 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
-import { categories } from './categories'
-import { castVote, getMyVotes, getResults } from './api'
+import {
+  adminAddCategory,
+  adminAddNominee,
+  adminDeleteVoter,
+  adminLogin,
+  adminUpdateNominee,
+  castVote,
+  getMyVotes,
+  getResults,
+} from './api'
 
 const STORAGE_KEY = 'pinky-awards-voter'
+const ADMIN_PASSWORD = 'ladrillo01'
 
 function emptyResults() {
-  const byCategory = {}
-  for (const category of categories) {
-    const nominees = {}
-    for (const nominee of category.nominees) nominees[nominee] = 0
-    byCategory[category.id] = { total: 0, nominees }
+  return {
+    categories: [],
+    totalVotes: 0,
+    totalVoters: 0,
+    voters: [],
+    revealed: false,
+    revealAt: null,
+    byCategory: {},
   }
-  return { totalVotes: 0, totalVoters: 0, voters: [], revealed: false, revealAt: null, byCategory }
 }
 
 function normalizeResults(payload) {
   const base = emptyResults()
-  if (!payload || !payload.byCategory) return base
-  for (const category of categories) {
-    const incoming = payload.byCategory[category.id]
-    if (!incoming) continue
-    base.byCategory[category.id].total = Number(incoming.total || 0)
-    for (const nominee of category.nominees) {
-      base.byCategory[category.id].nominees[nominee] = Number(
-        (incoming.nominees && incoming.nominees[nominee]) || 0,
-      )
-    }
-  }
+  if (!payload) return base
+  base.categories = Array.isArray(payload.categories)
+    ? payload.categories.map((cat) => ({
+        id: String(cat.id || ''),
+        name: String(cat.name || ''),
+        description: String(cat.description || ''),
+        emoji: String(cat.emoji || '🏆'),
+        nominees: Array.isArray(cat.nominees)
+          ? cat.nominees.map((n) => ({
+              name: String(n.name || ''),
+              context: String(n.context || ''),
+            }))
+          : [],
+      }))
+    : []
   base.totalVotes = Number(payload.totalVotes || 0)
   base.totalVoters = Number(payload.totalVoters || 0)
   base.voters = Array.isArray(payload.voters)
@@ -35,6 +50,7 @@ function normalizeResults(payload) {
     : []
   base.revealed = Boolean(payload.revealed)
   base.revealAt = typeof payload.revealAt === 'string' ? payload.revealAt : null
+  base.byCategory = payload.byCategory && typeof payload.byCategory === 'object' ? payload.byCategory : {}
   return base
 }
 
@@ -57,8 +73,16 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [status, setStatus] = useState({ kind: '', text: '' })
 
-  const configured = Boolean(import.meta.env.VITE_API_BASE)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminPassword, setAdminPassword] = useState('')
+  const [adminBusy, setAdminBusy] = useState(false)
+  const [openContext, setOpenContext] = useState({})
 
+  const [newCategory, setNewCategory] = useState({ name: '', emoji: '🏆', description: '', nominees: '' })
+  const [newNominee, setNewNominee] = useState({})
+  const [editNominee, setEditNominee] = useState({})
+
+  const configured = Boolean(import.meta.env.VITE_API_BASE)
   const votedCount = useMemo(() => Object.keys(myVotes).length, [myVotes])
 
   async function refresh(currentVoter = voter) {
@@ -77,10 +101,7 @@ function App() {
     async function load() {
       if (!configured) {
         setLoading(false)
-        setStatus({
-          kind: 'error',
-          text: 'Falta configurar VITE_API_BASE con la URL de tu Worker.',
-        })
+        setStatus({ kind: 'error', text: 'Falta configurar VITE_API_BASE con la URL de tu Worker.' })
         return
       }
       try {
@@ -108,6 +129,23 @@ function App() {
       setStatus({ kind: 'error', text: 'Escribi tu nombre para votar.' })
       return
     }
+
+    if (clean === ADMIN_PASSWORD) {
+      if (!configured) {
+        setStatus({ kind: 'error', text: 'Configura VITE_API_BASE para usar el panel admin.' })
+        return
+      }
+      try {
+        await adminLogin(clean)
+        setIsAdmin(true)
+        setAdminPassword(clean)
+        setStatus({ kind: 'ok', text: 'Panel de admin activado.' })
+      } catch (err) {
+        setStatus({ kind: 'error', text: err.message || 'No se pudo activar el admin.' })
+      }
+      return
+    }
+
     localStorage.setItem(STORAGE_KEY, clean)
     setVoter(clean)
     setStatus({ kind: 'ok', text: `Listo, ${clean}. Ya podes votar.` })
@@ -143,6 +181,93 @@ function App() {
       setPendingCategory('')
     }
   }
+
+  function toggleContext(categoryId, nomineeName) {
+    const key = `${categoryId}::${nomineeName}`
+    setOpenContext((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  async function runAdmin(action) {
+    setAdminBusy(true)
+    setStatus({ kind: '', text: '' })
+    try {
+      await action()
+      await refresh(voter)
+      setStatus({ kind: 'ok', text: 'Cambio guardado.' })
+    } catch (err) {
+      setStatus({ kind: 'error', text: err.message || 'No se pudo guardar el cambio.' })
+    } finally {
+      setAdminBusy(false)
+    }
+  }
+
+  function handleDeleteVoter(name) {
+    if (!window.confirm(`Eliminar a "${name}" y todos sus votos?`)) return
+    runAdmin(() => adminDeleteVoter(adminPassword, name))
+  }
+
+  function handleAddCategory(event) {
+    event.preventDefault()
+    const name = newCategory.name.trim()
+    if (!name) return
+    const nominees = newCategory.nominees
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => ({ name: line, context: '' }))
+    runAdmin(async () => {
+      await adminAddCategory(adminPassword, {
+        name,
+        emoji: newCategory.emoji.trim() || '🏆',
+        description: newCategory.description.trim(),
+        nominees,
+      })
+      setNewCategory({ name: '', emoji: '🏆', description: '', nominees: '' })
+    })
+  }
+
+  function handleAddNominee(categoryId) {
+    const entry = newNominee[categoryId] || { name: '', context: '' }
+    const name = (entry.name || '').trim()
+    if (!name) return
+    runAdmin(async () => {
+      await adminAddNominee(adminPassword, { categoryId, name, context: (entry.context || '').trim() })
+      setNewNominee((prev) => ({ ...prev, [categoryId]: { name: '', context: '' } }))
+    })
+  }
+
+  function startEditNominee(categoryId, nominee) {
+    const key = `${categoryId}::${nominee.name}`
+    setEditNominee((prev) => ({ ...prev, [key]: { name: nominee.name, context: nominee.context || '' } }))
+  }
+
+  function cancelEditNominee(categoryId, nomineeName) {
+    const key = `${categoryId}::${nomineeName}`
+    setEditNominee((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  function handleSaveNominee(categoryId, nominee) {
+    const key = `${categoryId}::${nominee.name}`
+    const draft = editNominee[key]
+    if (!draft) return
+    const name = (draft.name || '').trim()
+    if (!name) return
+    runAdmin(async () => {
+      await adminUpdateNominee(adminPassword, {
+        categoryId,
+        oldName: nominee.name,
+        name,
+        context: (draft.context || '').trim(),
+      })
+      cancelEditNominee(categoryId, nominee.name)
+    })
+  }
+
+  const categories = results.categories
 
   return (
     <div className="page">
@@ -222,13 +347,90 @@ function App() {
               {results.voters.map((name) => (
                 <li className="voter-chip" key={name}>
                   <span className="voter-dot" aria-hidden="true" />
-                  {name}
+                  <span className="voter-chip-name">{name}</span>
+                  {isAdmin ? (
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      onClick={() => handleDeleteVoter(name)}
+                      disabled={adminBusy}
+                      aria-label={`Eliminar ${name}`}
+                      title="Eliminar votante y sus votos"
+                    >
+                      ×
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
           ) : null}
         </div>
       </header>
+
+      {isAdmin ? (
+        <section className="shell admin-panel" aria-label="Panel de admin">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">Modo admin</p>
+              <h2 className="section-title admin-title">Panel de control</h2>
+            </div>
+            <p className="section-note">Agrega categorias, nominados y contexto. Los cambios son en vivo.</p>
+          </div>
+
+          <form className="admin-card admin-add-category" onSubmit={handleAddCategory}>
+            <h3 className="admin-card-title">Agregar categoria</h3>
+            <div className="admin-grid">
+              <label className="admin-field">
+                <span>Nombre</span>
+                <input
+                  className="field"
+                  type="text"
+                  value={newCategory.name}
+                  onChange={(e) => setNewCategory((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Ej: Mejor Sticker"
+                  maxLength={80}
+                  required
+                />
+              </label>
+              <label className="admin-field">
+                <span>Emoji</span>
+                <input
+                  className="field"
+                  type="text"
+                  value={newCategory.emoji}
+                  onChange={(e) => setNewCategory((p) => ({ ...p, emoji: e.target.value }))}
+                  placeholder="🏆"
+                  maxLength={8}
+                />
+              </label>
+            </div>
+            <label className="admin-field">
+              <span>Descripcion</span>
+              <input
+                className="field"
+                type="text"
+                value={newCategory.description}
+                onChange={(e) => setNewCategory((p) => ({ ...p, description: e.target.value }))}
+                placeholder="De que va esta categoria"
+                maxLength={200}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Nominados (uno por linea)</span>
+              <textarea
+                className="field admin-textarea"
+                value={newCategory.nominees}
+                onChange={(e) => setNewCategory((p) => ({ ...p, nominees: e.target.value }))}
+                placeholder={"Nominado 1\nNominado 2\nNominado 3"}
+                rows={4}
+              />
+            </label>
+            <button className="btn-primary admin-submit" type="submit" disabled={adminBusy}>
+              Agregar categoria
+            </button>
+          </form>
+        </section>
+      ) : null}
 
       <main className="shell main">
         <div className="section-head">
@@ -264,8 +466,8 @@ function App() {
 
         <div className="categories">
           {categories.map((category, index) => {
-            const categoryResult = results.byCategory[category.id]
-            const total = categoryResult?.total || 0
+            const categoryResult = results.byCategory[category.id] || { total: 0, nominees: {} }
+            const total = categoryResult.total || 0
             const myVote = myVotes[category.id]
             const isPending = pendingCategory === category.id
 
@@ -273,10 +475,8 @@ function App() {
               <section className="category-card" key={category.id}>
                 <div className="category-top">
                   <div className="category-title-wrap">
-                    <span className="category-index">0{index + 1}</span>
-                    <span className="category-emoji" aria-hidden="true">
-                      {category.emoji}
-                    </span>
+                    <span className="category-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="category-emoji" aria-hidden="true">{category.emoji}</span>
                     <div>
                       <h3 className="category-name">{category.name}</h3>
                       <p className="category-desc">{category.description}</p>
@@ -290,39 +490,161 @@ function App() {
 
                 <div className="nominees">
                   {category.nominees.map((nominee) => {
-                    const votes = categoryResult?.nominees?.[nominee] || 0
+                    const votes = (categoryResult.nominees && categoryResult.nominees[nominee.name]) || 0
                     const percent = total > 0 ? Math.round((votes / total) * 100) : 0
-                    const selected = myVote === nominee
+                    const selected = myVote === nominee.name
+                    const contextKey = `${category.id}::${nominee.name}`
+                    const isContextOpen = Boolean(openContext[contextKey])
+                    const isEditing = Boolean(editNominee[contextKey])
+                    const draft = editNominee[contextKey] || { name: nominee.name, context: nominee.context || '' }
+
                     return (
-                      <button
-                        key={nominee}
-                        type="button"
-                        className={`nominee ${selected ? 'selected' : ''}`}
-                        onClick={() => handleVote(category.id, nominee)}
-                        disabled={isPending}
-                        aria-pressed={selected}
-                      >
-                        <div className="nominee-row">
-                          <span className="nominee-name">{nominee}</span>
+                      <div key={nominee.name} className={`nominee-wrap ${selected ? 'selected' : ''}`}>
+                        <button
+                          type="button"
+                          className={`nominee ${selected ? 'selected' : ''}`}
+                          onClick={() => handleVote(category.id, nominee.name)}
+                          disabled={isPending}
+                          aria-pressed={selected}
+                        >
+                          <div className="nominee-row">
+                            <span className="nominee-name">{nominee.name}</span>
+                            {results.revealed ? (
+                              <span className="nominee-score">
+                                {percent}% <span className="nominee-count">({votes})</span>
+                              </span>
+                            ) : (
+                              <span className="nominee-score nominee-secret">
+                                {selected ? 'Tu voto' : 'Secreto'}
+                              </span>
+                            )}
+                          </div>
                           {results.revealed ? (
-                            <span className="nominee-score">
-                              {percent}% <span className="nominee-count">({votes})</span>
-                            </span>
-                          ) : (
-                            <span className="nominee-score nominee-secret">
-                              {selected ? 'Tu voto' : 'Secreto'}
-                            </span>
-                          )}
+                            <div className="bar" aria-hidden="true">
+                              <div className="bar-fill" style={{ width: `${percent}%` }} />
+                            </div>
+                          ) : null}
+                        </button>
+
+                        <div className="nominee-actions">
+                          {(nominee.context || isAdmin) ? (
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              onClick={() => toggleContext(category.id, nominee.name)}
+                              aria-expanded={isContextOpen}
+                            >
+                              {isContextOpen ? 'Ocultar contexto' : 'Contexto'}
+                            </button>
+                          ) : null}
+                          {isAdmin ? (
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              onClick={() => (isEditing ? cancelEditNominee(category.id, nominee.name) : startEditNominee(category.id, nominee))}
+                            >
+                              {isEditing ? 'Cancelar' : 'Editar'}
+                            </button>
+                          ) : null}
                         </div>
-                        {results.revealed ? (
-                          <div className="bar" aria-hidden="true">
-                            <div className="bar-fill" style={{ width: `${percent}%` }} />
+
+                        {isContextOpen && nominee.context ? (
+                          <p className="nominee-context">{nominee.context}</p>
+                        ) : null}
+                        {isContextOpen && !nominee.context && !isEditing ? (
+                          <p className="nominee-context muted">Sin contexto (todavia).</p>
+                        ) : null}
+
+                        {isAdmin && isEditing ? (
+                          <div className="admin-edit-box">
+                            <label className="admin-field">
+                              <span>Nombre</span>
+                              <input
+                                className="field"
+                                type="text"
+                                value={draft.name}
+                                maxLength={80}
+                                onChange={(e) =>
+                                  setEditNominee((prev) => ({
+                                    ...prev,
+                                    [contextKey]: { ...prev[contextKey], name: e.target.value },
+                                  }))
+                                }
+                              />
+                            </label>
+                            <label className="admin-field">
+                              <span>Contexto</span>
+                              <textarea
+                                className="field admin-textarea"
+                                rows={3}
+                                maxLength={500}
+                                value={draft.context}
+                                placeholder="Explica por que este nominado esta aqui..."
+                                onChange={(e) =>
+                                  setEditNominee((prev) => ({
+                                    ...prev,
+                                    [contextKey]: { ...prev[contextKey], context: e.target.value },
+                                  }))
+                                }
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn-primary admin-submit"
+                              disabled={adminBusy}
+                              onClick={() => handleSaveNominee(category.id, nominee)}
+                            >
+                              Guardar
+                            </button>
                           </div>
                         ) : null}
-                      </button>
+                      </div>
                     )
                   })}
                 </div>
+
+                {isAdmin ? (
+                  <div className="admin-add-nominee">
+                    <p className="admin-mini-label">Agregar nominado</p>
+                    <div className="admin-add-row">
+                      <input
+                        className="field"
+                        type="text"
+                        placeholder="Nombre del nominado"
+                        maxLength={80}
+                        value={(newNominee[category.id] && newNominee[category.id].name) || ''}
+                        onChange={(e) =>
+                          setNewNominee((prev) => ({
+                            ...prev,
+                            [category.id]: { ...(prev[category.id] || { name: '', context: '' }), name: e.target.value },
+                          }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary admin-submit"
+                        disabled={adminBusy}
+                        onClick={() => handleAddNominee(category.id)}
+                      >
+                        Agregar
+                      </button>
+                    </div>
+                    <textarea
+                      className="field admin-textarea"
+                      rows={2}
+                      maxLength={500}
+                      placeholder="Contexto (opcional)"
+                      value={(newNominee[category.id] && newNominee[category.id].context) || ''}
+                      onChange={(e) =>
+                        setNewNominee((prev) => ({
+                          ...prev,
+                          [category.id]: { ...(prev[category.id] || { name: '', context: '' }), context: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                ) : null}
+
                 {isPending ? <p className="card-note">Guardando voto...</p> : null}
               </section>
             )

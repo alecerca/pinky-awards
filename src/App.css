@@ -666,3 +666,168 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* admin + context */
+.nominee-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nominee-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 4px;
+  flex-wrap: wrap;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.16);
+  color: #d8cbe3;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.btn-ghost:hover {
+  border-color: rgba(255, 79, 163, 0.45);
+  color: #fff0f7;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.nominee-context {
+  margin: 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(246, 197, 107, 0.08);
+  border: 1px solid rgba(246, 197, 107, 0.2);
+  color: #f3e7c9;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.nominee-context.muted {
+  color: #b8aac6;
+  border-style: dashed;
+}
+
+.chip-remove {
+  margin-left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 122, 138, 0.4);
+  background: rgba(255, 122, 138, 0.12);
+  color: #ffb0ba;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.chip-remove:hover {
+  background: rgba(255, 122, 138, 0.24);
+}
+
+.voter-chip-name {
+  line-height: 1;
+}
+
+.admin-panel {
+  padding: 8px 0 8px;
+}
+
+.admin-title {
+  font-size: clamp(34px, 5vw, 56px);
+}
+
+.admin-card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025));
+  border: 1px solid rgba(246, 197, 107, 0.2);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 10px 36px rgba(0,0,0,0.25);
+}
+
+.admin-card-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  color: #fff4e4;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 14px;
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.admin-field span,
+.admin-mini-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d9cbe6;
+}
+
+.admin-mini-label {
+  margin: 0 0 10px;
+}
+
+.admin-textarea {
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.5;
+}
+
+.admin-submit {
+  padding: 12px 16px;
+  font-size: 12px;
+  align-self: flex-start;
+}
+
+.admin-add-nominee {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(255,255,255,0.14);
+}
+
+.admin-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-bottom: 10px;
+  align-items: start;
+}
+
+.admin-edit-box {
+  margin: 4px 4px 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(10, 8, 16, 0.6);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+@media (max-width: 680px) {
+  .admin-grid,
+  .admin-add-row {
+    grid-template-columns: 1fr;
+  }
+}

@@ -29,3 +29,23 @@ export function castVote(payload) {
     body: JSON.stringify(payload),
   })
 }
+
+export function adminLogin(password) {
+  return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
+}
+
+export function adminDeleteVoter(password, name) {
+  return request('/api/admin/voter/delete', { method: 'POST', body: JSON.stringify({ password, name }) })
+}
+
+export function adminAddCategory(password, payload) {
+  return request('/api/admin/category/add', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
+
+export function adminAddNominee(password, payload) {
+  return request('/api/admin/nominee/add', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
+
+export function adminUpdateNominee(password, payload) {
+  return request('/api/admin/nominee/update', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
