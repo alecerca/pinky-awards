@@ -9,7 +9,7 @@ const DEFAULT_CATEGORIES = [
   { id: 'respuesta-mas-random-de-revolico', emoji: '🎲', name: 'Respuesta mas random de Revolico', description: 'Una respuesta que nadie vio venir, ni el mismo Revolico.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
   { id: 'revolico', emoji: '🌀', name: 'Revolico', description: 'La categoria de la risa.', nominees: ['revolico'] },
   { id: 'la-mayor-pepinada', emoji: '🤦', name: 'La mayor pepinada', description: 'Esa jugada maestra... pero al reves.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
-  { id: 'el-pepi-del-ano', emoji: '🏆', name: 'El pepi del ano', description: 'El titulo mas codiciado (y menos deseado).', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
+  { id: 'el-pepi-del-ano', emoji: '🏆', name: 'El pepi del año', description: 'El titulo mas codiciado (y menos deseado).', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
   { id: 'mejor-foto-con-ia', emoji: '🤖', name: 'Mejor foto con IA', description: 'Cuando la inteligencia artificial supero a la natural.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
   { id: 'la-mayor-sorpresa', emoji: '😱', name: 'La mayor sorpresa', description: 'El plot twist que nadie tenia en el bingo.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
   { id: 'la-mayor-estafada', emoji: '💸', name: 'La mayor estafada', description: 'El momento donde la billetera lloro en silencio.', nominees: ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'] },
