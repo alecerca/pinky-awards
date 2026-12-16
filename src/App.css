@@ -1264,3 +1264,16 @@ a.category-index {
   scroll-margin-top: 20px;
 }
 
+.winner-context {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.16);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #f3e7f2;
+}
+
+.winner-context p + p {
+  margin-top: 6px;
+}
+

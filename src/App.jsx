@@ -82,6 +82,7 @@ function rankCategory(category, byCategory) {
   const total = Number(result.total || 0)
   const nominees = category.nominees.map((nominee) => ({
     name: nominee.name,
+    context: nominee.context || '',
     votes: Number((result.nominees && result.nominees[nominee.name]) || 0),
   }))
   nominees.sort((a, b) => b.votes - a.votes)
@@ -764,6 +765,16 @@ function App() {
                         ? `${category.winners[0] ? category.winners[0].votes : 0} categorias ganadas`
                         : `${category.winners[0] ? category.winners[0].percent : 0}% · ${category.winners[0] ? category.winners[0].votes : 0} votos`}
                     </p>
+                    {category.winners.some((winner) => winner.context) ? (
+                      <div className="winner-context">
+                        {category.winners.filter((winner) => winner.context).map((winner) => (
+                          <p key={winner.name}>
+                            {category.winners.length > 1 ? <strong>{winner.name}: </strong> : null}
+                            {winner.context}
+                          </p>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
 
                   <ol className="gala-ranking">
