@@ -16,7 +16,7 @@ const CATEGORIES = {
   'mayor-migajero': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
   'mayor-manco': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
   'mayor-hackeado': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
-}}
+}
 
 function json(data, status = 200, origin = '*') {
   return new Response(JSON.stringify(data), {
