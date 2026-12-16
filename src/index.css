@@ -1,0 +1,76 @@
+:root {
+  --bg: #0a0810;
+  --bg-2: #140f1f;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 215, 160, 0.18);
+  --text: #f8f1e7;
+  --muted: #c9bdd3;
+  --pink: #ff4fa3;
+  --pink-glow: rgba(255, 79, 163, 0.35);
+  --gold: #f6c56b;
+  --gold-glow: rgba(246, 197, 107, 0.28);
+  --danger: #ff7a8a;
+  --ok: #7ee6a0;
+  --radius: 18px;
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(255, 79, 163, 0.22), transparent 60%),
+    radial-gradient(700px 500px at 90% 10%, rgba(246, 197, 107, 0.18), transparent 60%),
+    radial-gradient(600px 600px at 50% 120%, rgba(120, 60, 255, 0.16), transparent 60%),
+    linear-gradient(180deg, #0a0810 0%, #120c1b 45%, #0a0810 100%);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+  background-size: 36px 36px;
+  pointer-events: none;
+  mask-image: radial-gradient(circle at center, black 30%, transparent 100%);
+}
+
+img,
+svg {
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+#root {
+  min-height: 100vh;
+}

@@ -1,0 +1,8 @@
+name = "pinky-awards-api"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pinky-awards-db"
+database_id = "612bad60-ae91-4b4c-86e7-bd311fbecf12"

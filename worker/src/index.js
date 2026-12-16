@@ -1,0 +1,157 @@
+const CATEGORIES = {
+  'main-character': ['El que nunca llega tarde (mentira)', 'El drama king/queen', 'El que siempre tiene anecdotas', 'El misterioso'],
+  'chaos-agent': ['El que dice "una mas y nos vamos"', 'El que pierde el celular siempre', 'El que improvisa todo', 'El que manda audios de 4 minutos'],
+  'best-excuse': ['"Me quede dormido"', '"Justo se me complico"', '"Pense que era manana"', '"Estoy saliendo" (sigue en cama)'],
+  'group-mom': ['El que pregunta si llegaron bien', 'El que lleva botiquin emocional', 'El que organiza todo', 'El que recuerda los cumpleanos'],
+  'meme-lord': ['El que responde con stickers', 'El que manda TikToks a las 3am', 'El que tiene un meme para todo', 'El que se rie de sus propios chistes'],
+  'fashion-icon': ['El que siempre va impecable', 'El que marca tendencia rara', 'El que vive de negro', 'El que se viste en 5 minutos y le queda bien'],
+}
+
+function json(data, status = 200, origin = '*') {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'no-store',
+    },
+  })
+}
+
+function corsOrigin(request, env) {
+  const origin = request.headers.get('Origin') || ''
+  const allowed = (env.ALLOWED_ORIGIN || '').trim()
+  if (allowed && origin === allowed) return origin
+  if (/^https:\/\/[a-z0-9-]+\.github\.io$/i.test(origin)) return origin
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin
+  if (!origin && allowed) return allowed
+  return '*'
+}
+
+function cleanName(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').slice(0, 40)
+}
+
+async function getOrCreateVoterId(db, name) {
+  await db.prepare('INSERT OR IGNORE INTO voters (name) VALUES (?)').bind(name).run()
+  const row = await db.prepare('SELECT id FROM voters WHERE name = ? COLLATE NOCASE').bind(name).first()
+  return row ? row.id : null
+}
+
+async function handleResults(db) {
+  const [totals, voters, rows] = await Promise.all([
+    db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
+    db.prepare('SELECT COUNT(DISTINCT voter_id) AS count FROM votes').first(),
+    db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all(),
+  ])
+
+  const byCategory = {}
+  for (const [categoryId, nominees] of Object.entries(CATEGORIES)) {
+    const nomineeMap = {}
+    for (const nominee of nominees) nomineeMap[nominee] = 0
+    byCategory[categoryId] = { total: 0, nominees: nomineeMap }
+  }
+
+  for (const row of rows.results || []) {
+    const bucket = byCategory[row.category_id]
+    if (!bucket) continue
+    if (typeof bucket.nominees[row.nominee] !== 'number') continue
+    const count = Number(row.count || 0)
+    bucket.nominees[row.nominee] = count
+    bucket.total += count
+  }
+
+  return {
+    totalVotes: Number((totals && totals.count) || 0),
+    totalVoters: Number((voters && voters.count) || 0),
+    byCategory,
+  }
+}
+
+async function handleMyVotes(db, name) {
+  const clean = cleanName(name)
+  if (!clean) return { voter: '', votes: {} }
+  const voterRow = await db.prepare('SELECT id FROM voters WHERE name = ? COLLATE NOCASE').bind(clean).first()
+  if (!voterRow) return { voter: clean, votes: {} }
+  const rows = await db
+    .prepare('SELECT category_id, nominee FROM votes WHERE voter_id = ?')
+    .bind(voterRow.id)
+    .all()
+  const votes = {}
+  for (const row of rows.results || []) votes[row.category_id] = row.nominee
+  return { voter: clean, votes }
+}
+
+async function handleVote(db, payload) {
+  const name = cleanName(payload && payload.name)
+  const categoryId = String((payload && payload.categoryId) || '')
+  const nominee = String((payload && payload.nominee) || '')
+
+  if (!name) return { error: 'Name is required.', status: 400 }
+  if (!Object.prototype.hasOwnProperty.call(CATEGORIES, categoryId)) {
+    return { error: 'Invalid category.', status: 400 }
+  }
+  if (!CATEGORIES[categoryId].includes(nominee)) {
+    return { error: 'Invalid nominee.', status: 400 }
+  }
+
+  const voterId = await getOrCreateVoterId(db, name)
+  if (!voterId) return { error: 'Could not create voter.', status: 500 }
+
+  await db
+    .prepare(
+      `INSERT INTO votes (voter_id, category_id, nominee, created_at, updated_at)
+       VALUES (?, ?, ?, datetime('now'), datetime('now'))
+       ON CONFLICT(voter_id, category_id)
+       DO UPDATE SET nominee = excluded.nominee, updated_at = datetime('now')`,
+    )
+    .bind(voterId, categoryId, nominee)
+    .run()
+
+  return { ok: true }
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = corsOrigin(request, env)
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Max-Age': '86400',
+        },
+      })
+    }
+
+    const url = new URL(request.url)
+    const path = url.pathname
+
+    try {
+      if (request.method === 'GET' && path === '/api/health') {
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'GET' && path === '/api/results') {
+        const data = await handleResults(env.DB)
+        return json(data, 200, origin)
+      }
+      if (request.method === 'GET' && path === '/api/votes') {
+        const data = await handleMyVotes(env.DB, url.searchParams.get('name') || '')
+        return json(data, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/vote') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleVote(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      return json({ error: 'Not found' }, 404, origin)
+    } catch (err) {
+      return json({ error: 'Server error', detail: String(err && err.message || err) }, 500, origin)
+    }
+  },
+}
