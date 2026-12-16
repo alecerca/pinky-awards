@@ -9,6 +9,7 @@ import {
   castVote,
   getMyVotes,
   getResults,
+  getVoterVotes,
 } from './api'
 
 const STORAGE_KEY = 'pinky-awards-voter'
@@ -68,6 +69,37 @@ function formatRevealDate(value) {
   }).format(date)
 }
 
+function rankCategory(category, byCategory) {
+  const result = byCategory[category.id] || { total: 0, nominees: {} }
+  const total = Number(result.total || 0)
+  const nominees = category.nominees.map((nominee) => ({
+    name: nominee.name,
+    votes: Number((result.nominees && result.nominees[nominee.name]) || 0),
+  }))
+  nominees.sort((a, b) => b.votes - a.votes)
+
+  let lastVotes = null
+  let lastRank = 0
+  const ranked = nominees.map((nominee, index) => {
+    if (nominee.votes !== lastVotes) {
+      lastRank = index + 1
+      lastVotes = nominee.votes
+    }
+    return {
+      ...nominee,
+      rank: lastRank,
+      percent: total > 0 ? Math.round((nominee.votes / total) * 100) : 0,
+    }
+  })
+
+  return {
+    ...category,
+    total,
+    ranked,
+    winners: ranked.filter((nominee) => nominee.rank === 1),
+  }
+}
+
 function App() {
   const [nameInput, setNameInput] = useState(() => localStorage.getItem(STORAGE_KEY) || '')
   const [voter, setVoter] = useState(() => (localStorage.getItem(STORAGE_KEY) || '').trim())
@@ -85,9 +117,16 @@ function App() {
   const [newCategory, setNewCategory] = useState({ name: '', emoji: '🏆', description: '', nominees: '' })
   const [newNominee, setNewNominee] = useState({})
   const [editNominee, setEditNominee] = useState({})
+  const [voterVotesOpen, setVoterVotesOpen] = useState(false)
+  const [voterVotes, setVoterVotes] = useState(null)
+  const [voterVotesLoading, setVoterVotesLoading] = useState(false)
 
   const configured = Boolean(import.meta.env.VITE_API_BASE)
   const votedCount = useMemo(() => Object.keys(myVotes).length, [myVotes])
+  const galaCategories = useMemo(
+    () => results.categories.map((category) => rankCategory(category, results.byCategory)),
+    [results],
+  )
 
   async function refresh(currentVoter = voter) {
     const resultsPayload = await getResults()
@@ -184,6 +223,25 @@ function App() {
       setStatus({ kind: 'error', text: err.message || 'No se pudo guardar el voto.' })
     } finally {
       setPendingCategory('')
+    }
+  }
+
+  async function handleToggleVoterVotes() {
+    if (voterVotesOpen) {
+      setVoterVotesOpen(false)
+      return
+    }
+    setVoterVotesLoading(true)
+    try {
+      if (!voterVotes) {
+        const data = await getVoterVotes()
+        setVoterVotes(Array.isArray(data.voters) ? data.voters : [])
+      }
+      setVoterVotesOpen(true)
+    } catch (err) {
+      setStatus({ kind: 'error', text: err.message || 'No se pudieron revelar los votantes.' })
+    } finally {
+      setVoterVotesLoading(false)
     }
   }
 
@@ -451,6 +509,123 @@ function App() {
       ) : null}
 
       <main className="shell main">
+        <div className={`reveal-banner ${results.revealed ? 'revealed' : ''}`}>
+          <p className="reveal-title">
+            {results.revealed ? 'Resultados revelados' : 'Resultados ocultos'}
+          </p>
+          <p className="reveal-text">
+            {results.revealed
+              ? 'Ya se saben los ganadores. Que empiece el drama.'
+              : results.revealAt
+                ? `Los porcentajes se revelan el ${formatRevealDate(results.revealAt)}.`
+                : 'Los porcentajes se revelan el dia de la gala.'}
+          </p>
+          <p className={`reveal-sub ${results.closed ? 'closed' : ''}`}>
+            {results.closed
+              ? (results.closeAt ? `Votacion cerrada (${formatRevealDate(results.closeAt)}).` : 'Votacion cerrada.')
+              : (results.closeAt
+                  ? `La votacion cierra el ${formatRevealDate(results.closeAt)}.`
+                  : 'La votacion sigue abierta hasta que se anuncie el cierre.')}
+          </p>
+        </div>
+
+        {results.revealed ? (
+          <section className="gala" aria-label="Gala de revelacion">
+            <div className="gala-toolbar">
+              <div>
+                <p className="eyebrow">Noche de gala</p>
+                <h2 className="section-title">Los ganadores</h2>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost gala-reveal-btn"
+                onClick={handleToggleVoterVotes}
+                disabled={voterVotesLoading}
+              >
+                {voterVotesLoading
+                  ? 'Abriendo sobres...'
+                  : voterVotesOpen
+                    ? 'Ocultar votantes'
+                    : 'Revelar votantes'}
+              </button>
+            </div>
+
+            {voterVotesOpen ? (
+              <div className="voter-votes-panel">
+                <h3 className="admin-card-title">Quien voto a quien</h3>
+                <p className="helper">Se acabo el secreto. Aqui esta cada voto, con nombre y apellido.</p>
+                {voterVotes && voterVotes.length > 0 ? (
+                  <div className="voter-votes-grid">
+                    {voterVotes.map((entry) => (
+                      <div className="voter-votes-card" key={entry.name}>
+                        <p className="voter-votes-name">{entry.name}</p>
+                        <ul className="voter-votes-list">
+                          {entry.votes.map((vote) => (
+                            <li key={vote.categoryId}>
+                              <span>{vote.categoryName}</span>
+                              <strong>{vote.nominee}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="helper">Todavia no hay votos para mostrar.</p>
+                )}
+              </div>
+            ) : null}
+
+            <div className="gala-grid">
+              {galaCategories.map((category, index) => (
+                <section className="gala-card" key={category.id}>
+                  <div className="gala-card-top">
+                    <span className="category-index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="category-emoji" aria-hidden="true">{category.emoji}</span>
+                    <div>
+                      <h3 className="category-name">{category.name}</h3>
+                      <p className="category-desc">{category.description}</p>
+                    </div>
+                    <span className="pill">{category.total} votos</span>
+                  </div>
+
+                  <div className="winner-card">
+                    <p className="winner-label">
+                      {category.winners.length > 1 ? 'Empate historico' : 'Ganador'}
+                    </p>
+                    <p className="winner-name">
+                      <span aria-hidden="true">👑</span>
+                      {category.winners.map((winner) => winner.name).join(' / ')}
+                    </p>
+                    <p className="winner-stats">
+                      {category.winners[0] ? category.winners[0].percent : 0}% · {category.winners[0] ? category.winners[0].votes : 0} votos
+                    </p>
+                  </div>
+
+                  <ol className="gala-ranking">
+                    {category.ranked.map((nominee) => (
+                      <li className={`rank-row ${nominee.rank === 1 ? 'is-winner' : ''}`} key={nominee.name}>
+                        <span className="rank-number">#{nominee.rank}</span>
+                        <div className="rank-main">
+                          <div className="rank-row-top">
+                            <span className="rank-name">{nominee.name}</span>
+                            <span className="rank-score">
+                              {nominee.percent}% <span className="nominee-count">({nominee.votes})</span>
+                            </span>
+                          </div>
+                          <div className="bar" aria-hidden="true">
+                            <div className="bar-fill" style={{ width: `${nominee.percent}%` }} />
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="voting" aria-label="Votacion">
         <div className="section-head">
           <div>
             <p className="eyebrow">Las categorias</p>
@@ -680,6 +855,9 @@ function App() {
             )
           })}
         </div>
+
+          </section>
+        )}
       </main>
 
       <footer className="shell footer">

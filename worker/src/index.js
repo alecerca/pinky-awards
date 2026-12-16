@@ -216,6 +216,38 @@ async function handleResults(db, env) {
   }
 }
 
+async function handleVoterVotes(db, env) {
+  const reveal = isRevealed(env)
+  if (!reveal.revealed) return { error: 'Results are not revealed yet.', status: 403 }
+
+  const [rows, categories] = await Promise.all([
+    db.prepare(
+      `SELECT v.name AS voter, c.id AS category_id, c.name AS category_name,
+              c.sort_order AS category_order, vo.nominee AS nominee
+       FROM voters v
+       INNER JOIN votes vo ON vo.voter_id = v.id
+       INNER JOIN categories c ON c.id = vo.category_id
+       ORDER BY v.name COLLATE NOCASE ASC, c.sort_order ASC, c.rowid ASC`,
+    ).all(),
+    db.prepare('SELECT id, name FROM categories ORDER BY sort_order ASC, rowid ASC').all(),
+  ])
+
+  const categoryNames = new Map((categories.results || []).map((row) => [row.id, row.name]))
+  const byVoter = new Map()
+  for (const row of rows.results || []) {
+    if (!byVoter.has(row.voter)) byVoter.set(row.voter, [])
+    byVoter.get(row.voter).push({
+      categoryId: row.category_id,
+      categoryName: row.category_name || categoryNames.get(row.category_id) || row.category_id,
+      nominee: row.nominee,
+    })
+  }
+
+  return {
+    voters: Array.from(byVoter.entries()).map(([name, votes]) => ({ name, votes })),
+  }
+}
+
 async function handleMyVotes(db, name) {
   const clean = cleanName(name)
   if (!clean) return { voter: '', votes: {} }
@@ -374,6 +406,11 @@ export default {
       if (request.method === 'GET' && path === '/api/votes') {
         const data = await handleMyVotes(env.DB, url.searchParams.get('name') || '')
         return json(data, 200, origin)
+      }
+      if (request.method === 'GET' && path === '/api/voter-votes') {
+        const result = await handleVoterVotes(env.DB, env)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json(result, 200, origin)
       }
       if (request.method === 'POST' && path === '/api/vote') {
         const payload = await request.json().catch(() => null)

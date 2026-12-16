@@ -30,6 +30,10 @@ export function castVote(payload) {
   })
 }
 
+export function getVoterVotes() {
+  return request('/api/voter-votes')
+}
+
 export function adminLogin(password) {
   return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
 }
