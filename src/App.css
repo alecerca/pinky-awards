@@ -831,3 +831,15 @@
     grid-template-columns: 1fr;
   }
 }
+
+.admin-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.admin-exit {
+  white-space: nowrap;
+}

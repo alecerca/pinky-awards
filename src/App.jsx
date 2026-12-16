@@ -139,6 +139,7 @@ function App() {
         await adminLogin(clean)
         setIsAdmin(true)
         setAdminPassword(clean)
+        setNameInput('')
         setStatus({ kind: 'ok', text: 'Panel de admin activado.' })
       } catch (err) {
         setStatus({ kind: 'error', text: err.message || 'No se pudo activar el admin.' })
@@ -374,7 +375,20 @@ function App() {
               <p className="eyebrow">Modo admin</p>
               <h2 className="section-title admin-title">Panel de control</h2>
             </div>
-            <p className="section-note">Agrega categorias, nominados y contexto. Los cambios son en vivo.</p>
+            <div className="admin-head-actions">
+              <p className="section-note">Agrega categorias, nominados y contexto. Los cambios son en vivo.</p>
+              <button
+                type="button"
+                className="btn-ghost admin-exit"
+                onClick={() => {
+                  setIsAdmin(false)
+                  setAdminPassword('')
+                  setStatus({ kind: '', text: '' })
+                }}
+              >
+                Salir de admin
+              </button>
+            </div>
           </div>
 
           <form className="admin-card admin-add-category" onSubmit={handleAddCategory}>
