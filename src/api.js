@@ -34,6 +34,10 @@ export function getVoterVotes() {
   return request('/api/voter-votes')
 }
 
+export function getMedia(categoryId, nominee) {
+  return request(`/api/media?categoryId=${encodeURIComponent(categoryId)}&nominee=${encodeURIComponent(nominee)}`)
+}
+
 export function adminLogin(password) {
   return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
 }
@@ -56,4 +60,12 @@ export function adminAddNominee(password, payload) {
 
 export function adminUpdateNominee(password, payload) {
   return request('/api/admin/nominee/update', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
+
+export function adminUploadMedia(password, payload) {
+  return request('/api/admin/media/add', { method: 'POST', body: JSON.stringify({ password, ...payload }) })
+}
+
+export function adminDeleteMedia(password, id) {
+  return request('/api/admin/media/delete', { method: 'POST', body: JSON.stringify({ password, id }) })
 }

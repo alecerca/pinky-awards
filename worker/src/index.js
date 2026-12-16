@@ -98,9 +98,19 @@ async function ensureSchema(db) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS nominee_media (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category_id TEXT NOT NULL,
+      nominee TEXT NOT NULL,
+      name TEXT NOT NULL,
+      mime TEXT NOT NULL,
+      data TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_category ON votes(category_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_nominee ON votes(category_id, nominee)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_nominees_category ON nominees(category_id)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS idx_media_nominee ON nominee_media(category_id, nominee)`),
   ])
 
   const count = await db.prepare('SELECT COUNT(*) AS count FROM categories').first()
@@ -358,10 +368,64 @@ async function handleAdminUpdateNominee(db, payload) {
     await db.batch([
       db.prepare('UPDATE nominees SET name = ?, context = ? WHERE category_id = ? AND name = ?').bind(name, context, categoryId, oldName),
       db.prepare('UPDATE votes SET nominee = ? WHERE category_id = ? AND nominee = ?').bind(name, categoryId, oldName),
+      db.prepare('UPDATE nominee_media SET nominee = ? WHERE category_id = ? AND nominee = ?').bind(name, categoryId, oldName),
     ])
   } else {
     await db.prepare('UPDATE nominees SET context = ? WHERE category_id = ? AND name = ?').bind(context, categoryId, oldName).run()
   }
+  return { ok: true }
+}
+
+const MEDIA_MIMES = new Set([
+  'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+  'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/aac', 'audio/x-m4a',
+])
+const MAX_MEDIA_DATA = 1400000
+
+function parseMediaData(value) {
+  const raw = String(value || '')
+  const match = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(raw)
+  if (!match) return null
+  const mime = match[1].toLowerCase()
+  if (!MEDIA_MIMES.has(mime)) return null
+  if (match[2].length > MAX_MEDIA_DATA) return null
+  return { mime, data: raw }
+}
+
+async function handleGetMedia(db, payload) {
+  const categoryId = String((payload && payload.categoryId) || '')
+  const nominee = String((payload && payload.nominee) || '')
+  if (!categoryId || !nominee) return { error: 'Missing category or nominee.', status: 400 }
+  const rows = await db.prepare(
+    'SELECT id, name, mime, data FROM nominee_media WHERE category_id = ? AND nominee = ? ORDER BY id ASC',
+  ).bind(categoryId, nominee).all()
+  return { items: rows.results || [] }
+}
+
+async function handleAdminUploadMedia(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const categoryId = String((payload && payload.categoryId) || '')
+  const nominee = String((payload && payload.nominee) || '')
+  const name = cleanText(payload && payload.name, 120) || 'archivo'
+  const media = parseMediaData(payload && payload.data)
+  if (!media) return { error: 'Unsupported or oversized media file (max 1 MB).', status: 400 }
+  const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
+  if (!cat) return { error: 'Invalid category.', status: 400 }
+  const nom = await db.prepare('SELECT id FROM nominees WHERE category_id = ? AND name = ?').bind(categoryId, nominee).first()
+  if (!nom) return { error: 'Invalid nominee.', status: 400 }
+  await db.prepare(
+    'INSERT INTO nominee_media (category_id, nominee, name, mime, data) VALUES (?, ?, ?, ?, ?)',
+  ).bind(categoryId, nominee, name, media.mime, media.data).run()
+  return { ok: true }
+}
+
+async function handleAdminDeleteMedia(db, payload) {
+  const auth = requireAdmin(payload)
+  if (auth) return auth
+  const id = Number((payload && payload.id) || 0)
+  if (!id) return { error: 'Invalid media.', status: 400 }
+  await db.prepare('DELETE FROM nominee_media WHERE id = ?').bind(id).run()
   return { ok: true }
 }
 
@@ -414,6 +478,18 @@ export default {
         const payload = await request.json().catch(() => null)
         const auth = requireAdmin(payload)
         if (auth) return json({ error: auth.error }, auth.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/media/add') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminUploadMedia(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
+        return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/media/delete') {
+        const payload = await request.json().catch(() => null)
+        const result = await handleAdminDeleteMedia(env.DB, payload)
+        if (result.error) return json({ error: result.error }, result.status, origin)
         return json({ ok: true }, 200, origin)
       }
       if (request.method === 'POST' && path === '/api/admin/settings') {

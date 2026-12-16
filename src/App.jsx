@@ -3,11 +3,14 @@ import './App.css'
 import {
   adminAddCategory,
   adminAddNominee,
+  adminDeleteMedia,
   adminDeleteVoter,
   adminLogin,
   adminSetSetting,
   adminUpdateNominee,
+  adminUploadMedia,
   castVote,
+  getMedia,
   getMyVotes,
   getResults,
   getVoterVotes,
@@ -15,6 +18,22 @@ import {
 
 const STORAGE_KEY = 'pinky-awards-voter'
 const ADMIN_PASSWORD = 'ladrillo01'
+const MAX_MEDIA_BYTES = 1000000
+
+function readFileAsDataUrl(file) {
+  if (file.size > MAX_MEDIA_BYTES) {
+    return Promise.reject(new Error('El archivo es demasiado grande (maximo 1 MB).'))
+  }
+  if (!file.type.startsWith('image/') && !file.type.startsWith('audio/')) {
+    return Promise.reject(new Error('Solo se permiten imagenes o audios.'))
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo.'))
+    reader.readAsDataURL(file)
+  })
+}
 
 function emptyResults() {
   return {
@@ -100,6 +119,7 @@ function App() {
   const [adminPassword, setAdminPassword] = useState('')
   const [adminBusy, setAdminBusy] = useState(false)
   const [openContext, setOpenContext] = useState({})
+  const [media, setMedia] = useState({})
 
   const [newCategory, setNewCategory] = useState({ name: '', emoji: '🏆', description: '', nominees: '' })
   const [newNominee, setNewNominee] = useState({})
@@ -232,9 +252,41 @@ function App() {
     }
   }
 
+  async function loadMedia(categoryId, nomineeName, force = false) {
+    const key = `${categoryId}::${nomineeName}`
+    setMedia((prev) => (prev[key] && !force ? prev : { ...prev, [key]: { items: [], loading: true, error: '' } }))
+    try {
+      const data = await getMedia(categoryId, nomineeName)
+      const items = Array.isArray(data.items) ? data.items : []
+      setMedia((prev) => ({ ...prev, [key]: { items, loading: false, error: '' } }))
+      return items
+    } catch (err) {
+      setMedia((prev) => ({ ...prev, [key]: { items: [], loading: false, error: err.message || 'No se pudieron cargar los archivos.' } }))
+      return []
+    }
+  }
+
+  function clearMedia(categoryId, nomineeName) {
+    const key = `${categoryId}::${nomineeName}`
+    setMedia((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
   function toggleContext(categoryId, nomineeName) {
     const key = `${categoryId}::${nomineeName}`
-    setOpenContext((prev) => ({ ...prev, [key]: !prev[key] }))
+    const opening = !openContext[key]
+    setOpenContext((prev) => ({ ...prev, [key]: opening }))
+    if (opening) loadMedia(categoryId, nomineeName)
+  }
+
+  function handleDeleteMedia(categoryId, nomineeName, id) {
+    runAdmin(async () => {
+      await adminDeleteMedia(adminPassword, id)
+      await loadMedia(categoryId, nomineeName, true)
+    })
   }
 
   async function runAdmin(action, okText = 'Cambio guardado.') {
@@ -325,8 +377,20 @@ function App() {
         name,
         context: (draft.context || '').trim(),
       })
+      if (draft.file) {
+        const data = await readFileAsDataUrl(draft.file)
+        await adminUploadMedia(adminPassword, {
+          categoryId,
+          nominee: name,
+          name: draft.file.name,
+          data,
+        })
+      }
+      clearMedia(categoryId, nominee.name)
+      clearMedia(categoryId, name)
+      if (openContext[key]) await loadMedia(categoryId, name, true)
       cancelEditNominee(categoryId, nominee.name)
-    })
+    }, 'Listo. El contexto quedo actualizado.')
   }
 
   const categories = results.categories
@@ -746,7 +810,39 @@ function App() {
                         {isContextOpen && nominee.context ? (
                           <p className="nominee-context">{nominee.context}</p>
                         ) : null}
-                        {isContextOpen && !nominee.context && !isEditing ? (
+                        {isContextOpen && media[contextKey]?.loading ? (
+                          <p className="nominee-context muted">Cargando archivos...</p>
+                        ) : null}
+                        {isContextOpen && media[contextKey]?.error ? (
+                          <p className="nominee-context muted">{media[contextKey].error}</p>
+                        ) : null}
+                        {isContextOpen && media[contextKey]?.items?.length ? (
+                          <div className="nominee-media">
+                            {media[contextKey].items.map((item) => (
+                              <figure className="media-item" key={item.id}>
+                                {item.mime.startsWith('image/') ? (
+                                  <img src={item.data} alt={item.name} className="media-image" />
+                                ) : (
+                                  <audio controls src={item.data} className="media-audio" preload="metadata" />
+                                )}
+                                <figcaption className="media-caption">
+                                  <span className="media-name">{item.name}</span>
+                                  {isAdmin ? (
+                                    <button
+                                      type="button"
+                                      className="btn-ghost media-remove"
+                                      onClick={() => handleDeleteMedia(category.id, nominee.name, item.id)}
+                                      disabled={adminBusy}
+                                    >
+                                      Quitar
+                                    </button>
+                                  ) : null}
+                                </figcaption>
+                              </figure>
+                            ))}
+                          </div>
+                        ) : null}
+                        {isContextOpen && !nominee.context && !media[contextKey]?.items?.length && !media[contextKey]?.loading && !isEditing ? (
                           <p className="nominee-context muted">Sin contexto (todavia).</p>
                         ) : null}
 
@@ -782,6 +878,21 @@ function App() {
                                   }))
                                 }
                               />
+                            </label>
+                            <label className="admin-field">
+                              <span>Imagen o audio (opcional, hasta 1 MB)</span>
+                              <input
+                                className="field"
+                                type="file"
+                                accept="image/*,audio/*"
+                                onChange={(e) =>
+                                  setEditNominee((prev) => ({
+                                    ...prev,
+                                    [contextKey]: { ...prev[contextKey], file: e.target.files?.[0] || null },
+                                  }))
+                                }
+                              />
+                              {draft.file ? <span className="helper">Listo para subir: {draft.file.name}</span> : null}
                             </label>
                             <button
                               type="button"
