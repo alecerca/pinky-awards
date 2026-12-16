@@ -1,11 +1,22 @@
 const CATEGORIES = {
-  'main-character': ['El que nunca llega tarde (mentira)', 'El drama king/queen', 'El que siempre tiene anecdotas', 'El misterioso'],
-  'chaos-agent': ['El que dice "una mas y nos vamos"', 'El que pierde el celular siempre', 'El que improvisa todo', 'El que manda audios de 4 minutos'],
-  'best-excuse': ['"Me quede dormido"', '"Justo se me complico"', '"Pense que era manana"', '"Estoy saliendo" (sigue en cama)'],
-  'group-mom': ['El que pregunta si llegaron bien', 'El que lleva botiquin emocional', 'El que organiza todo', 'El que recuerda los cumpleanos'],
-  'meme-lord': ['El que responde con stickers', 'El que manda TikToks a las 3am', 'El que tiene un meme para todo', 'El que se rie de sus propios chistes'],
-  'fashion-icon': ['El que siempre va impecable', 'El que marca tendencia rara', 'El que vive de negro', 'El que se viste en 5 minutos y le queda bien'],
-}
+  'mejor-sticker': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mejor-audio': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mejor-meme': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mejor-juego': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mayor-enojo': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'respuesta-mas-random-de-revolico': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'revolico': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'la-mayor-pepinada': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'el-pepi-del-ano': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mejor-foto-con-ia': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'la-mayor-sorpresa': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'la-mayor-estafada': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'cagadas-en-el-trabajo': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mayor-desgraciado': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mayor-migajero': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mayor-manco': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+  'mayor-hackeado': ['Nominado 1', 'Nominado 2', 'Nominado 3', 'Nominado 4'],
+}}
 
 function json(data, status = 200, origin = '*') {
   return new Response(JSON.stringify(data), {
