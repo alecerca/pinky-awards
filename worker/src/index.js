@@ -142,10 +142,48 @@ async function getOrCreateVoterId(db, name) {
   return row ? row.id : null
 }
 
+function cubaOffsetMs(utcMs) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Havana',
+    timeZoneName: 'longOffset',
+  }).formatToParts(new Date(utcMs))
+  const name = parts.find((part) => part.type === 'timeZoneName')
+  const match = /GMT([+-])(\d{2}):(\d{2})/.exec((name && name.value) || 'GMT')
+  if (!match) return -5 * 60 * 60 * 1000
+  const minutes = (Number(match[2]) * 60 + Number(match[3])) * (match[1] === '-' ? -1 : 1)
+  return minutes * 60 * 1000
+}
+
+function parseCubaLocal(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(value)
+  if (!match) return NaN
+  const utcGuess = Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4] || 0),
+    Number(match[5] || 0),
+    Number(match[6] || 0),
+  )
+  const offset = cubaOffsetMs(utcGuess)
+  let ms = utcGuess - offset
+  const refined = cubaOffsetMs(ms)
+  if (refined !== offset) ms = utcGuess - refined
+  return ms
+}
+
 function parseDateEnv(value) {
   const raw = String(value || '').trim()
   if (!raw) return null
-  const ms = Date.parse(raw)
+  let ms
+  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    ms = Date.parse(raw)
+  } else {
+    let normalized = raw.includes('T') ? raw : raw.replace(' ', 'T')
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) normalized += 'T00:00:00'
+    ms = parseCubaLocal(normalized)
+    if (Number.isNaN(ms)) ms = Date.parse(raw)
+  }
   if (Number.isNaN(ms)) return raw
   return new Date(ms).toISOString()
 }

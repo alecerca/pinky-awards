@@ -63,10 +63,15 @@ function formatRevealDate(value) {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('es-AR', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  }).format(date)
+  return `${new Intl.DateTimeFormat('es-AR', {
+    timeZone: 'America/Havana',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)} (hora Cuba)`
 }
 
 function rankCategory(category, byCategory) {
@@ -522,7 +527,7 @@ function App() {
           </p>
           <p className={`reveal-sub ${results.closed ? 'closed' : ''}`}>
             {results.closed
-              ? (results.closeAt ? `Votacion cerrada (${formatRevealDate(results.closeAt)}).` : 'Votacion cerrada.')
+              ? (results.closeAt ? `Votacion cerrada: ${formatRevealDate(results.closeAt)}.` : 'Votacion cerrada.')
               : (results.closeAt
                   ? `La votacion cierra el ${formatRevealDate(results.closeAt)}.`
                   : 'La votacion sigue abierta hasta que se anuncie el cierre.')}
@@ -639,26 +644,6 @@ function App() {
             ) : (
               'Pone tu nombre para empezar.'
             )}
-          </p>
-        </div>
-
-        <div className={`reveal-banner ${results.revealed ? 'revealed' : ''}`}>
-          <p className="reveal-title">
-            {results.revealed ? 'Resultados revelados' : 'Resultados ocultos'}
-          </p>
-          <p className="reveal-text">
-            {results.revealed
-              ? 'Ya se saben los ganadores. Que empiece el drama.'
-              : results.revealAt
-                ? `Los porcentajes se revelan el ${formatRevealDate(results.revealAt)}.`
-                : 'Los porcentajes se revelan el dia de la gala.'}
-          </p>
-          <p className={`reveal-sub ${results.closed ? 'closed' : ''}`}>
-            {results.closed
-              ? (results.closeAt ? `Votacion cerrada (${formatRevealDate(results.closeAt)}).` : 'Votacion cerrada.')
-              : (results.closeAt
-                  ? `La votacion cierra el ${formatRevealDate(results.closeAt)}.`
-                  : 'La votacion sigue abierta hasta que se anuncie el cierre.')}
           </p>
         </div>
 
