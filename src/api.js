@@ -38,6 +38,10 @@ export function adminLogin(password) {
   return request('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
 }
 
+export function adminSetSetting(password, key, value) {
+  return request('/api/admin/settings', { method: 'POST', body: JSON.stringify({ password, key, value }) })
+}
+
 export function adminDeleteVoter(password, name) {
   return request('/api/admin/voter/delete', { method: 'POST', body: JSON.stringify({ password, name }) })
 }

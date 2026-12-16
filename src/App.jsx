@@ -5,6 +5,7 @@ import {
   adminAddNominee,
   adminDeleteVoter,
   adminLogin,
+  adminSetSetting,
   adminUpdateNominee,
   castVote,
   getMyVotes,
@@ -22,9 +23,7 @@ function emptyResults() {
     totalVoters: 0,
     voters: [],
     revealed: false,
-    revealAt: null,
     closed: false,
-    closeAt: null,
     byCategory: {},
   }
 }
@@ -52,26 +51,9 @@ function normalizeResults(payload) {
     ? payload.voters.filter((name) => typeof name === 'string' && name.trim())
     : []
   base.revealed = Boolean(payload.revealed)
-  base.revealAt = typeof payload.revealAt === 'string' ? payload.revealAt : null
   base.closed = Boolean(payload.closed)
-  base.closeAt = typeof payload.closeAt === 'string' ? payload.closeAt : null
   base.byCategory = payload.byCategory && typeof payload.byCategory === 'object' ? payload.byCategory : {}
   return base
-}
-
-function formatRevealDate(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return `${new Intl.DateTimeFormat('es-AR', {
-    timeZone: 'America/Havana',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)} (hora Cuba)`
 }
 
 function rankCategory(category, byCategory) {
@@ -255,18 +237,30 @@ function App() {
     setOpenContext((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
-  async function runAdmin(action) {
+  async function runAdmin(action, okText = 'Cambio guardado.') {
     setAdminBusy(true)
     setStatus({ kind: '', text: '' })
     try {
       await action()
       await refresh(voter)
-      setStatus({ kind: 'ok', text: 'Cambio guardado.' })
+      setStatus({ kind: 'ok', text: okText })
     } catch (err) {
       setStatus({ kind: 'error', text: err.message || 'No se pudo guardar el cambio.' })
     } finally {
       setAdminBusy(false)
     }
+  }
+
+  function handleToggleSetting(key, value) {
+    if (!adminPassword) return
+    const labels = {
+      closed: value ? 'Votaciones cerradas.' : 'Votaciones reabiertas.',
+      revealed: value ? 'Resultados revelados. Que empiece la gala.' : 'Resultados ocultos de nuevo.',
+    }
+    runAdmin(async () => {
+      const res = await adminSetSetting(adminPassword, key, value)
+      if (res && res.settings) setResults((prev) => ({ ...prev, ...res.settings }))
+    }, labels[key] || 'Cambio guardado.')
   }
 
   function handleDeleteVoter(name) {
@@ -443,7 +437,7 @@ function App() {
               <h2 className="section-title admin-title">Panel de control</h2>
             </div>
             <div className="admin-head-actions">
-              <p className="section-note">Agrega categorias, nominados y contexto. Los cambios son en vivo.</p>
+              <p className="section-note">Controla la gala y edita categorias en vivo.</p>
               <button
                 type="button"
                 className="btn-ghost admin-exit"
@@ -455,6 +449,36 @@ function App() {
               >
                 Salir de admin
               </button>
+            </div>
+          </div>
+
+          <div className="admin-card admin-controls">
+            <h3 className="admin-card-title">Control de la gala</h3>
+            <div className="admin-control-grid">
+              <div className="admin-control">
+                <p className="admin-control-label">Votaciones</p>
+                <p className="admin-control-state">{results.closed ? 'Cerradas' : 'Abiertas'}</p>
+                <button
+                  type="button"
+                  className={`btn-primary admin-control-btn ${results.closed ? '' : 'danger'}`}
+                  onClick={() => handleToggleSetting('closed', !results.closed)}
+                  disabled={adminBusy}
+                >
+                  {results.closed ? 'Reabrir votaciones' : 'Cerrar votaciones'}
+                </button>
+              </div>
+              <div className="admin-control">
+                <p className="admin-control-label">Resultados</p>
+                <p className="admin-control-state">{results.revealed ? 'Revelados' : 'Ocultos'}</p>
+                <button
+                  type="button"
+                  className="btn-primary admin-control-btn"
+                  onClick={() => handleToggleSetting('revealed', !results.revealed)}
+                  disabled={adminBusy}
+                >
+                  {results.revealed ? 'Ocultar resultados' : 'Revelar votaciones'}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -514,25 +538,11 @@ function App() {
       ) : null}
 
       <main className="shell main">
-        <div className={`reveal-banner ${results.revealed ? 'revealed' : ''}`}>
-          <p className="reveal-title">
-            {results.revealed ? 'Resultados revelados' : 'Resultados ocultos'}
+        {results.closed && !results.revealed ? (
+          <p className="closed-banner" role="status">
+            La votacion esta cerrada. Ya no se pueden cambiar ni emitir votos.
           </p>
-          <p className="reveal-text">
-            {results.revealed
-              ? 'Ya se saben los ganadores. Que empiece el drama.'
-              : results.revealAt
-                ? `Los porcentajes se revelan el ${formatRevealDate(results.revealAt)}.`
-                : 'Los porcentajes se revelan el dia de la gala.'}
-          </p>
-          <p className={`reveal-sub ${results.closed ? 'closed' : ''}`}>
-            {results.closed
-              ? (results.closeAt ? `Votacion cerrada: ${formatRevealDate(results.closeAt)}.` : 'Votacion cerrada.')
-              : (results.closeAt
-                  ? `La votacion cierra el ${formatRevealDate(results.closeAt)}.`
-                  : 'La votacion sigue abierta hasta que se anuncie el cierre.')}
-          </p>
-        </div>
+        ) : null}
 
         {results.revealed ? (
           <section className="gala" aria-label="Gala de revelacion">
@@ -647,11 +657,6 @@ function App() {
           </p>
         </div>
 
-        {results.closed ? (
-          <p className="closed-banner" role="status">
-            La votacion esta cerrada. Ya no se pueden cambiar ni emitir votos.
-          </p>
-        ) : null}
 
         {loading ? <p className="loading">Abriendo el sobre...</p> : null}
 

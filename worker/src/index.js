@@ -94,6 +94,10 @@ async function ensureSchema(db) {
       UNIQUE(category_id, name),
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_category ON votes(category_id)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_votes_nominee ON votes(category_id, nominee)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS idx_nominees_category ON nominees(category_id)`),
@@ -142,73 +146,21 @@ async function getOrCreateVoterId(db, name) {
   return row ? row.id : null
 }
 
-function cubaOffsetMs(utcMs) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Havana',
-    timeZoneName: 'longOffset',
-  }).formatToParts(new Date(utcMs))
-  const name = parts.find((part) => part.type === 'timeZoneName')
-  const match = /GMT([+-])(\d{2}):(\d{2})/.exec((name && name.value) || 'GMT')
-  if (!match) return -5 * 60 * 60 * 1000
-  const minutes = (Number(match[2]) * 60 + Number(match[3])) * (match[1] === '-' ? -1 : 1)
-  return minutes * 60 * 1000
+async function getSettings(db) {
+  const rows = await db.prepare("SELECT key, value FROM settings WHERE key IN ('closed','revealed')").all()
+  const map = {}
+  for (const row of rows.results || []) map[row.key] = row.value
+  return { closed: map.closed === '1', revealed: map.revealed === '1' }
 }
 
-function parseCubaLocal(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(value)
-  if (!match) return NaN
-  const utcGuess = Date.UTC(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4] || 0),
-    Number(match[5] || 0),
-    Number(match[6] || 0),
-  )
-  const offset = cubaOffsetMs(utcGuess)
-  let ms = utcGuess - offset
-  const refined = cubaOffsetMs(ms)
-  if (refined !== offset) ms = utcGuess - refined
-  return ms
+async function setSetting(db, key, value) {
+  await db.prepare(
+    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+  ).bind(key, value ? '1' : '0').run()
 }
 
-function parseDateEnv(value) {
-  const raw = String(value || '').trim()
-  if (!raw) return null
-  let ms
-  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
-    ms = Date.parse(raw)
-  } else {
-    let normalized = raw.includes('T') ? raw : raw.replace(' ', 'T')
-    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) normalized += 'T00:00:00'
-    ms = parseCubaLocal(normalized)
-    if (Number.isNaN(ms)) ms = Date.parse(raw)
-  }
-  if (Number.isNaN(ms)) return raw
-  return new Date(ms).toISOString()
-}
-
-function isPastDate(value) {
-  if (!value) return false
-  const ms = Date.parse(value)
-  if (Number.isNaN(ms)) return false
-  return Date.now() >= ms
-}
-
-function isRevealed(env) {
-  const revealAt = parseDateEnv(env && env.REVEAL_AT)
-  return { revealed: isPastDate(revealAt), revealAt }
-}
-
-function isClosed(env) {
-  const closeAt = parseDateEnv(env && env.CLOSE_AT)
-  return { closed: isPastDate(closeAt), closeAt }
-}
-
-async function handleResults(db, env) {
-  const reveal = isRevealed(env)
-  const closed = isClosed(env)
-  const [categories, totals, voters, voterRows, rows] = await Promise.all([
+async function handleResults(db) {
+  const [categories, totals, voters, voterRows, settings] = await Promise.all([
     getCategories(db),
     db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
     db.prepare('SELECT COUNT(DISTINCT voter_id) AS count FROM votes').first(),
@@ -218,10 +170,12 @@ async function handleResults(db, env) {
        INNER JOIN votes vo ON vo.voter_id = v.id
        ORDER BY v.created_at ASC`,
     ).all(),
-    reveal.revealed
-      ? db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all()
-      : Promise.resolve({ results: [] }),
+    getSettings(db),
   ])
+
+  const rows = settings.revealed
+    ? await db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all()
+    : { results: [] }
 
   const byCategory = {}
   for (const cat of categories) {
@@ -230,7 +184,7 @@ async function handleResults(db, env) {
     byCategory[cat.id] = { total: 0, nominees: nomineeMap }
   }
 
-  if (reveal.revealed) {
+  if (settings.revealed) {
     for (const row of rows.results || []) {
       const bucket = byCategory[row.category_id]
       if (!bucket) continue
@@ -246,17 +200,15 @@ async function handleResults(db, env) {
     totalVotes: Number((totals && totals.count) || 0),
     totalVoters: Number((voters && voters.count) || 0),
     voters: (voterRows.results || []).map((row) => row.name),
-    revealed: reveal.revealed,
-    revealAt: reveal.revealAt,
-    closed: closed.closed,
-    closeAt: closed.closeAt,
+    revealed: settings.revealed,
+    closed: settings.closed,
     byCategory,
   }
 }
 
-async function handleVoterVotes(db, env) {
-  const reveal = isRevealed(env)
-  if (!reveal.revealed) return { error: 'Results are not revealed yet.', status: 403 }
+async function handleVoterVotes(db) {
+  const settings = await getSettings(db)
+  if (!settings.revealed) return { error: 'Results are not revealed yet.', status: 403 }
 
   const [rows, categories] = await Promise.all([
     db.prepare(
@@ -297,15 +249,15 @@ async function handleMyVotes(db, name) {
   return { voter: clean, votes }
 }
 
-async function handleVote(db, payload, env) {
+async function handleVote(db, payload) {
   const name = cleanName(payload && payload.name)
   const categoryId = String((payload && payload.categoryId) || '')
   const nominee = String((payload && payload.nominee) || '')
 
   if (!name) return { error: 'Name is required.', status: 400 }
   if (name.toLowerCase() === ADMIN_PASSWORD.toLowerCase()) return { error: 'Invalid name.', status: 400 }
-  const closed = isClosed(env)
-  if (closed.closed) return { error: 'Voting is closed.', status: 403 }
+  const settings = await getSettings(db)
+  if (settings.closed) return { error: 'Voting is closed.', status: 403 }
 
   const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
   if (!cat) return { error: 'Invalid category.', status: 400 }
@@ -438,7 +390,7 @@ export default {
         return json({ ok: true }, 200, origin)
       }
       if (request.method === 'GET' && path === '/api/results') {
-        const data = await handleResults(env.DB, env)
+        const data = await handleResults(env.DB)
         return json(data, 200, origin)
       }
       if (request.method === 'GET' && path === '/api/votes') {
@@ -446,13 +398,13 @@ export default {
         return json(data, 200, origin)
       }
       if (request.method === 'GET' && path === '/api/voter-votes') {
-        const result = await handleVoterVotes(env.DB, env)
+        const result = await handleVoterVotes(env.DB)
         if (result.error) return json({ error: result.error }, result.status, origin)
         return json(result, 200, origin)
       }
       if (request.method === 'POST' && path === '/api/vote') {
         const payload = await request.json().catch(() => null)
-        const result = await handleVote(env.DB, payload, env)
+        const result = await handleVote(env.DB, payload)
         if (result.error) return json({ error: result.error }, result.status, origin)
         return json({ ok: true }, 200, origin)
       }
@@ -463,6 +415,16 @@ export default {
         const auth = requireAdmin(payload)
         if (auth) return json({ error: auth.error }, auth.status, origin)
         return json({ ok: true }, 200, origin)
+      }
+      if (request.method === 'POST' && path === '/api/admin/settings') {
+        const payload = await request.json().catch(() => null)
+        const auth = requireAdmin(payload)
+        if (auth) return json({ error: auth.error }, auth.status, origin)
+        const key = String((payload && payload.key) || '')
+        if (!['closed', 'revealed'].includes(key)) return json({ error: 'Invalid setting.' }, 400, origin)
+        await setSetting(env.DB, key, Boolean(payload && payload.value))
+        const settings = await getSettings(env.DB)
+        return json({ ok: true, settings }, 200, origin)
       }
       if (request.method === 'POST' && path === '/api/admin/voter/delete') {
         const payload = await request.json().catch(() => null)
