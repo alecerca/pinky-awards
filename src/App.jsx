@@ -527,16 +527,14 @@ function App() {
                         </button>
 
                         <div className="nominee-actions">
-                          {(nominee.context || isAdmin) ? (
-                            <button
-                              type="button"
-                              className="btn-ghost"
-                              onClick={() => toggleContext(category.id, nominee.name)}
-                              aria-expanded={isContextOpen}
-                            >
-                              {isContextOpen ? 'Ocultar contexto' : 'Contexto'}
-                            </button>
-                          ) : null}
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() => toggleContext(category.id, nominee.name)}
+                            aria-expanded={isContextOpen}
+                          >
+                            {isContextOpen ? 'Ocultar contexto' : 'Contexto'}
+                          </button>
                           {isAdmin ? (
                             <button
                               type="button"
