@@ -12,7 +12,7 @@ function emptyResults() {
     for (const nominee of category.nominees) nominees[nominee] = 0
     byCategory[category.id] = { total: 0, nominees }
   }
-  return { totalVotes: 0, totalVoters: 0, byCategory }
+  return { totalVotes: 0, totalVoters: 0, voters: [], byCategory }
 }
 
 function normalizeResults(payload) {
@@ -30,6 +30,9 @@ function normalizeResults(payload) {
   }
   base.totalVotes = Number(payload.totalVotes || 0)
   base.totalVoters = Number(payload.totalVoters || 0)
+  base.voters = Array.isArray(payload.voters)
+    ? payload.voters.filter((name) => typeof name === 'string' && name.trim())
+    : []
   return base
 }
 
@@ -191,6 +194,27 @@ function App() {
             <span className="stat-value">{results.totalVotes}</span>
             <span className="stat-label">Votos emitidos</span>
           </div>
+        </div>
+
+        <div className="shell voters-panel" aria-label="Votantes registrados">
+          <div className="voters-head">
+            <p className="hero-card-label">Votantes</p>
+            <p className="voters-note">
+              {results.voters.length > 0
+                ? 'Quien tira el primer voto queda en la historia.'
+                : 'Todavia nadie voto. El primero se lleva la gloria.'}
+            </p>
+          </div>
+          {results.voters.length > 0 ? (
+            <ul className="voters-list">
+              {results.voters.map((name) => (
+                <li className="voter-chip" key={name}>
+                  <span className="voter-dot" aria-hidden="true" />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </header>
 

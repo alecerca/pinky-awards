@@ -41,10 +41,16 @@ async function getOrCreateVoterId(db, name) {
 }
 
 async function handleResults(db) {
-  const [totals, voters, rows] = await Promise.all([
+  const [totals, voters, rows, voterRows] = await Promise.all([
     db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
     db.prepare('SELECT COUNT(DISTINCT voter_id) AS count FROM votes').first(),
     db.prepare('SELECT category_id, nominee, COUNT(*) AS count FROM votes GROUP BY category_id, nominee').all(),
+    db.prepare(
+      `SELECT DISTINCT v.name AS name
+       FROM voters v
+       INNER JOIN votes vo ON vo.voter_id = v.id
+       ORDER BY v.created_at ASC`,
+    ).all(),
   ])
 
   const byCategory = {}
@@ -66,6 +72,7 @@ async function handleResults(db) {
   return {
     totalVotes: Number((totals && totals.count) || 0),
     totalVoters: Number((voters && voters.count) || 0),
+    voters: (voterRows.results || []).map((row) => row.name),
     byCategory,
   }
 }

@@ -559,3 +559,69 @@
     text-align: left;
   }
 }
+
+.voters-panel {
+  margin-top: 20px;
+  padding: 20px 24px;
+  border: 1px solid rgba(255, 215, 160, 0.14);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.voters-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.voters-head .hero-card-label {
+  margin: 0;
+}
+
+.voters-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.voters-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.voter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(10, 8, 16, 0.55);
+  border: 1px solid rgba(255, 79, 163, 0.28);
+  color: #f6eaf3;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+
+.voter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff4fa3, #f6c56b);
+  box-shadow: 0 0 10px rgba(255, 79, 163, 0.7);
+  flex: 0 0 auto;
+}
+
+@media (max-width: 680px) {
+  .voters-panel {
+    padding: 18px;
+  }
+}
