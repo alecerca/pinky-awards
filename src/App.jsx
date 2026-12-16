@@ -22,6 +22,8 @@ function emptyResults() {
     voters: [],
     revealed: false,
     revealAt: null,
+    closed: false,
+    closeAt: null,
     byCategory: {},
   }
 }
@@ -50,6 +52,8 @@ function normalizeResults(payload) {
     : []
   base.revealed = Boolean(payload.revealed)
   base.revealAt = typeof payload.revealAt === 'string' ? payload.revealAt : null
+  base.closed = Boolean(payload.closed)
+  base.closeAt = typeof payload.closeAt === 'string' ? payload.closeAt : null
   base.byCategory = payload.byCategory && typeof payload.byCategory === 'object' ? payload.byCategory : {}
   return base
 }
@@ -474,7 +478,20 @@ function App() {
                 ? `Los porcentajes se revelan el ${formatRevealDate(results.revealAt)}.`
                 : 'Los porcentajes se revelan el dia de la gala.'}
           </p>
+          <p className={`reveal-sub ${results.closed ? 'closed' : ''}`}>
+            {results.closed
+              ? (results.closeAt ? `Votacion cerrada (${formatRevealDate(results.closeAt)}).` : 'Votacion cerrada.')
+              : (results.closeAt
+                  ? `La votacion cierra el ${formatRevealDate(results.closeAt)}.`
+                  : 'La votacion sigue abierta hasta que se anuncie el cierre.')}
+          </p>
         </div>
+
+        {results.closed ? (
+          <p className="closed-banner" role="status">
+            La votacion esta cerrada. Ya no se pueden cambiar ni emitir votos.
+          </p>
+        ) : null}
 
         {loading ? <p className="loading">Abriendo el sobre...</p> : null}
 
@@ -484,6 +501,7 @@ function App() {
             const total = categoryResult.total || 0
             const myVote = myVotes[category.id]
             const isPending = pendingCategory === category.id
+            const isClosed = Boolean(results.closed)
 
             return (
               <section className="category-card" key={category.id}>
@@ -518,7 +536,7 @@ function App() {
                           type="button"
                           className={`nominee ${selected ? 'selected' : ''}`}
                           onClick={() => handleVote(category.id, nominee.name)}
-                          disabled={isPending}
+                          disabled={isPending || isClosed}
                           aria-pressed={selected}
                         >
                           <div className="nominee-row">

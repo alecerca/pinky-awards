@@ -142,16 +142,34 @@ async function getOrCreateVoterId(db, name) {
   return row ? row.id : null
 }
 
-function isRevealed(env) {
-  const raw = String((env && env.REVEAL_AT) || '').trim()
-  if (!raw) return { revealed: false, revealAt: null }
+function parseDateEnv(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return null
   const ms = Date.parse(raw)
-  if (Number.isNaN(ms)) return { revealed: false, revealAt: raw }
-  return { revealed: Date.now() >= ms, revealAt: new Date(ms).toISOString() }
+  if (Number.isNaN(ms)) return raw
+  return new Date(ms).toISOString()
+}
+
+function isPastDate(value) {
+  if (!value) return false
+  const ms = Date.parse(value)
+  if (Number.isNaN(ms)) return false
+  return Date.now() >= ms
+}
+
+function isRevealed(env) {
+  const revealAt = parseDateEnv(env && env.REVEAL_AT)
+  return { revealed: isPastDate(revealAt), revealAt }
+}
+
+function isClosed(env) {
+  const closeAt = parseDateEnv(env && env.CLOSE_AT)
+  return { closed: isPastDate(closeAt), closeAt }
 }
 
 async function handleResults(db, env) {
   const reveal = isRevealed(env)
+  const closed = isClosed(env)
   const [categories, totals, voters, voterRows, rows] = await Promise.all([
     getCategories(db),
     db.prepare('SELECT COUNT(*) AS count FROM votes').first(),
@@ -192,6 +210,8 @@ async function handleResults(db, env) {
     voters: (voterRows.results || []).map((row) => row.name),
     revealed: reveal.revealed,
     revealAt: reveal.revealAt,
+    closed: closed.closed,
+    closeAt: closed.closeAt,
     byCategory,
   }
 }
@@ -207,13 +227,15 @@ async function handleMyVotes(db, name) {
   return { voter: clean, votes }
 }
 
-async function handleVote(db, payload) {
+async function handleVote(db, payload, env) {
   const name = cleanName(payload && payload.name)
   const categoryId = String((payload && payload.categoryId) || '')
   const nominee = String((payload && payload.nominee) || '')
 
   if (!name) return { error: 'Name is required.', status: 400 }
   if (name.toLowerCase() === ADMIN_PASSWORD.toLowerCase()) return { error: 'Invalid name.', status: 400 }
+  const closed = isClosed(env)
+  if (closed.closed) return { error: 'Voting is closed.', status: 403 }
 
   const cat = await db.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first()
   if (!cat) return { error: 'Invalid category.', status: 400 }
@@ -355,7 +377,7 @@ export default {
       }
       if (request.method === 'POST' && path === '/api/vote') {
         const payload = await request.json().catch(() => null)
-        const result = await handleVote(env.DB, payload)
+        const result = await handleVote(env.DB, payload, env)
         if (result.error) return json({ error: result.error }, result.status, origin)
         return json({ ok: true }, 200, origin)
       }

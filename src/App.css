@@ -843,3 +843,30 @@
 .admin-exit {
   white-space: nowrap;
 }
+
+.reveal-sub {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d9c7a4;
+}
+
+.reveal-sub.closed {
+  color: #ffb0ba;
+}
+
+.closed-banner {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 122, 138, 0.35);
+  background: rgba(255, 122, 138, 0.1);
+  color: #ffc2c9;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nominee:disabled:not(.selected) {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
