@@ -185,6 +185,16 @@ function App() {
     if (el) el.scrollIntoView({ block: 'start' })
   }, [loading, results.revealed, results.categories.length])
 
+  useEffect(() => {
+    if (!results.revealed) return
+    for (const category of galaCategories) {
+      if (category.id === '__gran-razon') continue
+      for (const winner of category.winners || []) {
+        if (winner.name) loadMedia(category.id, winner.name)
+      }
+    }
+  }, [results.revealed, galaCategories])
+
   async function handleSaveName(event) {
     event.preventDefault()
     const clean = nameInput.trim()
@@ -775,6 +785,28 @@ function App() {
                         ))}
                       </div>
                     ) : null}
+                    {category.winners.map((winner) => {
+                      const key = `${category.id}::${winner.name}`
+                      const items = media[key]?.items || []
+                      if (!items.length) return null
+                      return (
+                        <div className="nominee-media winner-media" key={`media-${key}`}>
+                          {category.winners.length > 1 ? <p className="winner-media-label">{winner.name}</p> : null}
+                          {items.map((item) => (
+                            <figure className="media-item" key={item.id}>
+                              {item.mime.startsWith('image/') ? (
+                                <img src={item.data} alt={item.name} className="media-image" />
+                              ) : (
+                                <audio controls src={item.data} className="media-audio" preload="metadata" />
+                              )}
+                              <figcaption className="media-caption">
+                                <span className="media-name">{item.name}</span>
+                              </figcaption>
+                            </figure>
+                          ))}
+                        </div>
+                      )
+                    })}
                   </div>
 
                   <ol className="gala-ranking">

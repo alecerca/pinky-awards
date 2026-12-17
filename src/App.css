@@ -1277,3 +1277,13 @@ a.category-index {
   margin-top: 6px;
 }
 
+.winner-media {
+  margin-top: 10px;
+}
+
+.winner-media-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
