@@ -1287,3 +1287,202 @@ a.category-index {
   color: var(--muted);
 }
 
+/* creditos */
+.gala-credits {
+  position: relative;
+  margin: 8px 0 32px;
+  padding: 44px 28px 40px;
+  text-align: center;
+  border-radius: 28px;
+  border: 1px solid rgba(246, 197, 107, 0.28);
+  background:
+    radial-gradient(600px 220px at 50% -30%, rgba(246, 197, 107, 0.28), transparent 65%),
+    linear-gradient(180deg, rgba(255, 79, 163, 0.1), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.32), 0 0 60px rgba(246, 197, 107, 0.08);
+  overflow: hidden;
+}
+
+.gala-credits .eyebrow {
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.gala-credits .eyebrow::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.gala-credits .section-title {
+  font-size: clamp(42px, 6vw, 72px);
+  background: linear-gradient(135deg, #ff8ec5 0%, #ff4fa3 35%, #f6c56b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(255, 79, 163, 0.25));
+}
+
+.credits-quote {
+  max-width: 34rem;
+  margin: 18px auto 30px;
+  font-size: 18px;
+  line-height: 1.7;
+  font-style: italic;
+  color: #e7dced;
+}
+
+.credits-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+}
+
+.credits-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 220px;
+  padding: 18px 26px;
+  border-radius: 18px;
+  background: rgba(8, 6, 14, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.credits-row dt {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f8dfa1;
+}
+
+.credits-row dd {
+  margin: 0;
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: clamp(26px, 3.5vw, 38px);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: #fff4da;
+  text-shadow: 0 0 24px rgba(246, 197, 107, 0.28);
+}
+
+@media (max-width: 680px) {
+  .gala-credits {
+    padding: 32px 18px 28px;
+  }
+
+  .credits-row {
+    width: 100%;
+  }
+}
+
+/* palabras emotivas */
+.gala-emotive {
+  margin: 0 0 32px;
+  padding: 40px 28px;
+  text-align: center;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 79, 163, 0.28);
+  background:
+    radial-gradient(600px 220px at 50% 120%, rgba(255, 79, 163, 0.22), transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.32);
+}
+
+.gala-emotive .eyebrow {
+  justify-content: center;
+}
+
+.emotive-body {
+  max-width: 40rem;
+  margin: 22px auto 0;
+}
+
+.emotive-body p {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 1.8;
+  color: #e7dced;
+}
+
+.emotive-signature {
+  margin-top: 22px !important;
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: clamp(28px, 4vw, 40px) !important;
+  letter-spacing: 0.04em;
+  color: #ffd3e8 !important;
+  text-shadow: 0 0 24px rgba(255, 79, 163, 0.35);
+}
+
+/* eventos que no entraron */
+.gala-missed {
+  margin: 0 0 36px;
+}
+
+.missed-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.missed-head .helper {
+  max-width: 340px;
+}
+
+.missed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.missed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+  border: 1px dashed rgba(246, 197, 107, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.missed-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #fff4e4;
+}
+
+.missed-card .category-desc {
+  margin-top: 6px;
+}
+
+.missed-card .pill {
+  margin-top: auto;
+}
+
+@media (max-width: 980px) {
+  .missed-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .gala-emotive {
+    padding: 30px 18px;
+  }
+
+  .emotive-body p {
+    font-size: 16px;
+  }
+}

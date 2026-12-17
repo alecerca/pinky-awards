@@ -133,6 +133,24 @@ function App() {
   const [voterVotes, setVoterVotes] = useState(null)
   const [voterVotesLoading, setVoterVotesLoading] = useState(false)
 
+  const EMOTIVE_WORDS = {
+    title: 'Un pequeño mensaje',
+    paragraphs: [
+      'Gracias por estar, por votar y por reirnos de nosotros mismos.',
+      'Lo importante es que sigamos siendo amigos y que nos sigamos cagando de risa de todo. Jugar siempre fue una excusa.',
+    ],
+    signature: 'Con cariño, Sanchiro',
+  }
+
+  const MISSED_EVENTS = [
+    { id: 'e1', emoji: '💊', title: 'Las ETS contraatacan', note: 'Las balanitis del pepi.' },
+    { id: 'e2', emoji: '👋', title: 'Internachional', note: 'Piedra dando un galletazo internacional.' },
+    { id: 'e3', emoji: '🍞', title: 'Pan que explota', note: 'Los panes arabes del pepi.' },
+    { id: 'e4', emoji: '🥷', title: 'Casi robo', note: 'Casi le roban el nano a Tito.' },
+    { id: 'e5', emoji: '👂', title: 'Las orejas', note: 'Hay una leyenda que dice que sanchiro puede planear con sus guatacas.' },
+    { id: 'e6', emoji: '🗣️', title: 'yu spik inglich', note: 'El pepi le pregunta a un chino si sabe hablar ingles, y el no sabe decir ni hello.' },
+  ]
+
   const configured = Boolean(import.meta.env.VITE_API_BASE)
   const votedCount = useMemo(() => Object.keys(myVotes).length, [myVotes])
   const galaCategories = useMemo(
@@ -694,8 +712,62 @@ function App() {
         ) : null}
 
         {results.revealed ? (
-          <section className="gala" aria-label="Gala de revelacion">
-            <div className="gala-toolbar">
+            <section className="gala" aria-label="Gala de revelacion">
+              <div className="gala-credits">
+                <p className="eyebrow">Antes de empezar</p>
+                <h2 className="section-title">Creditos a los que trabajan de verdad</h2>
+                <p className="credits-quote">
+                  "Deberian pagarnos por esto."
+                </p>
+
+                <dl className="credits-list">
+                  <div className="credits-row">
+                    <dt>Jurado:</dt>
+                    <dd>Tito, Willy y Sanchiro</dd>
+                  </div>
+                  <div className="credits-row">
+                    <dt>Creador:</dt>
+                    <dd>Sanchiro</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <section className="gala-emotive" aria-label="Palabras emotivas">
+                <p className="eyebrow">Un momento</p>
+                <h2 className="section-title">{EMOTIVE_WORDS.title}</h2>
+                <div className="emotive-body">
+                  {EMOTIVE_WORDS.paragraphs.map((text, i) => (
+                    <p key={i}>{text}</p>
+                  ))}
+                  <p className="emotive-signature">{EMOTIVE_WORDS.signature}</p>
+                </div>
+                  <p className="helper">Nunca le den el admin al pepi.</p>
+              </section>
+
+              <section className="gala-missed" aria-label="Eventos que no alcanzaron a entrar en las votaciones">
+                <div className="missed-head">
+                  <div>
+                    <p className="eyebrow">Fuera de votacion</p>
+                    <h2 className="section-title">Casi nominados</h2>
+                  </div>
+                  <p className="helper">Momentos legendarios que no alcanzaron a entrar en las categorias.</p>
+                </div>
+
+                <div className="missed-grid">
+                  {MISSED_EVENTS.map((event) => (
+                    <article className="missed-card" key={event.id}>
+                      <span className="category-emoji" aria-hidden="true">{event.emoji}</span>
+                      <div>
+                        <h3 className="missed-title">{event.title}</h3>
+                        <p className="category-desc">{event.note}</p>
+                      </div>
+                      <span className="pill">Mencion</span>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <div className="gala-toolbar">
               <div>
                 <p className="eyebrow">Noche de gala</p>
                 <h2 className="section-title">Los ganadores</h2>
@@ -842,7 +914,7 @@ function App() {
           <p className="section-note">
             {voter ? (
               <>
-                Votando como <strong>{voter}</strong>. Llevas {votedCount}/{categories.length}.
+                Votando como <strong>{voter}</strong>. Llevas {votedCount}/{categories.length}
               </>
             ) : (
               'Pone tu nombre para empezar.'
